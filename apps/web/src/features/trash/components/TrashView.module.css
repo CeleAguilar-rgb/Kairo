@@ -87,8 +87,8 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
 }
 
 .filter {
@@ -97,8 +97,8 @@
 }
 
 .filterOn {
-  background: var(--surface-inverted);
-  color: var(--text-on-inverted);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 
 .filter:focus-visible,
@@ -216,7 +216,7 @@
 }
 
 .barSoon {
-  background: var(--danger);
+  background: var(--danger-fill);
 }
 
 .actions {

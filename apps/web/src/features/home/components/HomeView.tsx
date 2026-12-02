@@ -20,8 +20,9 @@ import { ProjectsCard, type Project } from '@/features/projects'
 import { RemindersCard, type Reminder } from '@/features/reminders'
 import { TodayTasksCard, type Task } from '@/features/tasks'
 import type { IsoDate } from '@/lib/dates'
-import { DURATION, EASE_OUT, SPRING } from '@/lib/motion'
+import { DURATION, EASE_OUT, PRESS, SPRING } from '@/lib/motion'
 import { ChipRow } from '@/components/ui/ChipRow'
+import { Swap } from '@/components/ui/Swap'
 
 import { HOME_CARDS, type HomeCardId } from '../cards'
 
@@ -174,12 +175,15 @@ export function HomeView(props: HomeViewProps) {
       />
 
       <LayoutGroup>
-        <motion.div className={styles.grid} layout layoutDependency={layoutKey}>
+        {/* layout="position": al prender o apagar una tarjeta las demás se mueven a su lugar nuevo, pero su tamaño
+            cambia directo. Con `layout` completo Motion animaba el tamaño con una escala y estiraba el texto
+            (p. ej. al cambiar de día en "Esta semana" la tarjeta y su vecina se veían aplastadas un momento). */}
+        <motion.div className={styles.grid} layout="position" layoutDependency={layoutKey}>
           <AnimatePresence mode="popLayout">
             {visible.map((card, index) => (
               <motion.div
                 key={card.id}
-                layout
+                layout="position"
                 layoutDependency={layoutKey}
                 className={[styles.cell, styles[`span${card.span}`]].join(' ')}
                 // La primera vez entran escalonadas; al prender/apagar una en
@@ -231,7 +235,7 @@ export function HomeView(props: HomeViewProps) {
             aria-expanded={adjustOpen}
             aria-controls="home-adjust"
             onClick={() => setAdjustOpen((open) => !open)}
-            whileTap={{ scale: 0.97 }}
+            whileTap={PRESS.button}
           >
             <motion.span
               className={styles.adjustIcon}
@@ -284,7 +288,7 @@ export function HomeView(props: HomeViewProps) {
                         .join(' ')}
                       aria-pressed={on}
                       onClick={() => toggleCard(card.id)}
-                      whileTap={{ scale: 0.94 }}
+                      whileTap={PRESS.button}
                     >
                       {/* Palomita (prendida) o + (apagada) en el mismo lugar: se cruzan
                           girando, sin cambiar el ancho del chip. */}
@@ -348,28 +352,43 @@ function isEmptyCard(id: HomeCardId, data: HomeData): boolean {
 }
 
 // "Jueves 8 de octubre, Celeste. Tienes 4 pendientes y un pago esta semana."
+// El número de pendientes cambia al marcar uno en "Pendientes de hoy": se desvanece en su lugar (Swap), y al
+// llegar a cero (o salir de él) se desvanece la frase completa.
 function buildSubtitle(
   dateText: string,
   name: string,
   pending: number,
   payments: number | null,
-) {
-  const pendingText =
-    pending === 0
-      ? 'no tienes pendientes'
-      : pending === 1
-        ? 'tienes 1 pendiente'
-        : `tienes ${pending} pendientes`
+): ReactNode {
+  const sentence = (
+    <Swap value={pending === 0 ? 'ninguno' : 'alguno'}>
+      {pending === 0 ? (
+        'No tienes pendientes'
+      ) : (
+        <>
+          Tienes <Swap value={pending} /> {pending === 1 ? 'pendiente' : 'pendientes'}
+        </>
+      )}
+    </Swap>
+  )
   const lead = `${dateText}, ${name}.`
-  const sentence = pendingText.charAt(0).toUpperCase() + pendingText.slice(1)
-  if (payments === null) return `${lead} ${sentence}.`
+  if (payments === null)
+    return (
+      <>
+        {lead} {sentence}.
+      </>
+    )
   const paymentsText =
     payments === 0
       ? 'ningún pago'
       : payments === 1
         ? 'un pago'
         : `${payments} pagos`
-  return `${lead} ${sentence} y ${paymentsText} esta semana.`
+  return (
+    <>
+      {lead} {sentence} y {paymentsText} esta semana.
+    </>
+  )
 }
 
 // Si falla una sección, solo cae su tarjeta (docs/guides/design.md, Errores).

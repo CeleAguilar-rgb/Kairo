@@ -34,7 +34,7 @@
   font-size: 12px;
   color: var(--text-muted);
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--duration-base) ease;
+  transition: color var(--duration-base) var(--ease-out);
 }
 
 .tabActive {
@@ -62,17 +62,20 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface-inverted);
+  /* Lo elegido (styles/states.css): en claro, la tinta de siempre; en oscuro, un velo del acento con anillo,
+     porque --surface-inverted casi no se distinguía de la barra. Bitácora: docs/escritorio/colores-y-animacion.md (punto 3). */
+  background: var(--selected);
+  box-shadow: var(--selected-ring);
 }
 
 .icon {
   position: relative;
   z-index: 1;
-  transition: color var(--duration-base) ease;
+  transition: color var(--duration-base) var(--ease-out);
 }
 
 .tabActive .icon {
-  color: var(--text-on-inverted);
+  color: var(--on-selected);
 }
 
 .label {

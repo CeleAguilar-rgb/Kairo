@@ -2,7 +2,7 @@
    en su caja y recortaría la sombra de la tarjeta. */
 .toolbar {
   position: sticky;
-  /* Debajo de la barra fija de arriba (en el teléfono; en escritorio --topnav-height vale 0), no detrás de ella. */
+  /* Debajo de la barra fija de arriba, no detrás de ella. */
   top: calc(var(--topnav-height) + var(--space-3));
   z-index: 10;
   margin-bottom: var(--space-4);
@@ -51,7 +51,7 @@
 
 .insert:disabled,
 .tool:disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -89,7 +89,7 @@
   color: var(--text);
   font-size: 15px;
   cursor: pointer;
-  transition: background var(--duration-fast) ease;
+  transition: background var(--duration-fast) var(--ease-out);
 }
 
 .tool:hover:not(:disabled) {

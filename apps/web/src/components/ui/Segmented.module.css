@@ -28,11 +28,17 @@
   font-weight: 500;
   color: var(--text);
   cursor: pointer;
-  transition: color var(--duration-base) ease;
+  transition:
+    color var(--duration-base) var(--ease-out),
+    background var(--duration-base) var(--ease-out);
 }
 
 .option:hover:not(.selected) {
   background: var(--surface-hover);
+}
+
+.option:active:not(.selected) {
+  background: var(--surface-press);
 }
 
 .option:focus-visible {
@@ -40,15 +46,16 @@
   outline-offset: 3px;
 }
 
+/* Lo elegido usa --selected: en oscuro ya no se confunde con pasar el mouse (modes/dark.css) */
 .selected {
-  color: var(--text-on-inverted);
+  color: var(--on-selected);
 }
 
 .pill {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--surface-inverted);
+  background: var(--selected);
   box-shadow: var(--selected-ring);
 }
 

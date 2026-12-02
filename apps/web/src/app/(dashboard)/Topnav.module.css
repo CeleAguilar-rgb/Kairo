@@ -1,6 +1,13 @@
 /* Tres columnas: las de los lados miden lo mismo (1fr), así el nav queda
-   centrado de verdad aunque el logo y los íconos tengan anchos distintos. */
+   centrado de verdad aunque el logo y los íconos tengan anchos distintos.
+   Fija arriba al hacer scroll, también en el escritorio (antes solo en el teléfono). Arriba de todo es
+   transparente, para no cortar el brillo del fondo de la página; al bajar (data-scrolled, Topnav.tsx) toma el
+   color de la página (::before) y debajo una franja que se desvanece (::after). Para volver a que no sea fija
+   en el escritorio: docs/escritorio/colores-y-animacion.md (punto 15). */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topnav);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -9,6 +16,48 @@
   row-gap: var(--space-5);
   /* Mismo margen lateral que el contenido de las páginas (44px), como el .wrap del canvas */
   padding: var(--space-11) var(--space-14) 0;
+}
+
+.header::before,
+.header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+/* El color de la página detrás de la barra (z-index -1: debajo del logo, el nav y los íconos). */
+.header::before {
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+}
+
+/* Debajo, una franja que se desvanece para que el contenido se pierda al pasar sin que se note dónde termina
+   la barra. Las paradas siguen una curva suave (no una recta): con una recta se ve dónde empieza y dónde acaba. */
+.header::after {
+  top: 100%;
+  /* Alto del desvanecido. Más alto = más suave pero tapa más contenido. */
+  height: 24px;
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 94%, transparent) 12%,
+    color-mix(in srgb, var(--bg) 82%, transparent) 25%,
+    color-mix(in srgb, var(--bg) 60%, transparent) 40%,
+    color-mix(in srgb, var(--bg) 38%, transparent) 55%,
+    color-mix(in srgb, var(--bg) 20%, transparent) 70%,
+    color-mix(in srgb, var(--bg) 7%, transparent) 85%,
+    transparent 100%
+  );
+}
+
+.header[data-scrolled]::before,
+.header[data-scrolled]::after {
+  opacity: 1;
 }
 
 .logo {
@@ -29,6 +78,8 @@
 }
 
 .nav {
+  /* Referencia de los enlaces que no caben (.navLink[data-overflow]) */
+  position: relative;
   display: flex;
   gap: var(--space-1);
   padding: var(--space-1);
@@ -50,8 +101,8 @@
   color: var(--text);
   white-space: nowrap;
   transition:
-    background var(--duration-base) ease,
-    color var(--duration-base) ease;
+    background var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
 }
 
 .navLink:hover:not(.navLinkActive) {
@@ -59,7 +110,7 @@
 }
 
 .navLinkActive {
-  color: var(--text-on-inverted);
+  color: var(--on-selected);
 }
 
 /* Detrás del ícono y el texto (los dos llevan position relative + z-index 1) */
@@ -67,7 +118,9 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface-inverted);
+  background: var(--selected);
+  /* En oscuro, el anillo fino del elemento elegido (en claro es invisible), como en Segmented */
+  box-shadow: var(--selected-ring);
 }
 
 .navIcon,
@@ -81,12 +134,22 @@
 }
 
 .navLink:hover .navIcon {
-  transform: translateY(-1px) rotate(-6deg);
+  transform: translateY(var(--lift-sm)) rotate(-6deg);
 }
 
 .navLink:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+/* Una sección que no cabe en la fila (Topnav.tsx la mide): sigue en el DOM con su ancho para poder volver,
+   pero fuera del flujo e invisible. Se llega a ella desde el menú del avatar. */
+.navLink[data-overflow] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .logo {
@@ -119,8 +182,8 @@
   color: var(--text);
   cursor: pointer;
   transition:
-    background var(--duration-base) ease,
-    color var(--duration-base) ease;
+    background var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
 }
 
 /* Atajos.dc.html: .badge (hay avisos sin leer). */
@@ -142,8 +205,8 @@
 
 .iconButtonOpen,
 .iconButtonOpen:hover {
-  background: var(--surface-inverted);
-  color: var(--text-on-inverted);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 
 .iconButton:focus-visible {
@@ -160,18 +223,13 @@
 }
 
 @media (max-width: 720px) {
-  /* Fija arriba al hacer scroll. Dos partes: la barra (logo e íconos) con el color de la página
-     sólido, para que nada del contenido se vea detrás del avatar, y debajo una franja que se
-     desvanece (::after), para que el contenido se pierda al pasar sin que se note dónde
-     termina la barra. Las paradas del degradado siguen una curva suave (no una recta): con
-     una recta se ve dónde empieza y dónde acaba el desvanecido.
+  /* En el teléfono la barra es sólida siempre (el color de la página en la propia barra, para que nada del
+     contenido se vea detrás del avatar) y el desvanecido de abajo (::after) también se ve siempre.
      El padding-top respeta la cámara y la hora cuando la app corre a pantalla completa o
-     instalada (env() vale 0 en Chrome normal, donde el sistema ya reserva ese espacio).
-     El z-index la deja encima del contenido y del menú del avatar, que cuelga de ella. */
+     instalada (env() vale 0 en Chrome normal, donde el sistema ya reserva ese espacio). */
   .header {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-popover);
+    /* Dos columnas: el logo y los íconos (el nav no está, vive en la barra de abajo) */
+    grid-template-columns: minmax(0, 1fr) auto;
     /* Alto de la barra sólida: el último valor del padding (abajo) es lo que separa los íconos de donde
        empieza el desvanecido. Con 0 el degradado arranca justo debajo de los botones. */
     padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-5) 0;
@@ -189,26 +247,12 @@
     transition-delay: 0s;
   }
 
+  .header::before {
+    display: none;
+  }
+
   .header::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    /* Alto del desvanecido. Más alto = más suave pero tapa más contenido. */
-    height: 24px;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      var(--bg) 0%,
-      color-mix(in srgb, var(--bg) 94%, transparent) 12%,
-      color-mix(in srgb, var(--bg) 82%, transparent) 25%,
-      color-mix(in srgb, var(--bg) 60%, transparent) 40%,
-      color-mix(in srgb, var(--bg) 38%, transparent) 55%,
-      color-mix(in srgb, var(--bg) 20%, transparent) 70%,
-      color-mix(in srgb, var(--bg) 7%, transparent) 85%,
-      transparent 100%
-    );
+    opacity: 1;
   }
 
   /* En el teléfono las secciones viven en la barra de abajo (BottomTabs, AppMas.dc.html). */
@@ -329,6 +373,20 @@
   }
 }
 
+/* Escritorio: las secciones que no caben en el nav y las que nunca van en él (Escuela y Recordatorios). En el
+   teléfono no: ahí el menú usa .menuSections. */
+.menuSectionsDesktop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  .menuSectionsDesktop {
+    display: none;
+  }
+}
+
 /* Las herramientas que dejan la barra por falta de espacio (Topnav.tsx): solo en teléfonos angostos. */
 .menuTools {
   display: none;
@@ -399,31 +457,29 @@
   margin: var(--space-2) 0;
 }
 
-/* Medio: los íconos y el avatar necesitan más que la mitad de lo que sobra, así que las
-   columnas de los lados dejan de ser iguales y el nav se centra en el espacio libre
-   (queda casi al centro; lo importante es que no se pegue a la lupa). */
-@media (min-width: 1141px) and (max-width: 1240px) {
-  .header {
+/* Cuando el nav ya no cabe centrado de verdad (Topnav.tsx mide y pone data-nav-mode), las columnas de los
+   lados dejan de ser iguales y el nav se centra en el espacio entre el logo y los íconos. Si tampoco cabe ahí,
+   las últimas secciones pasan al menú del avatar. Antes, debajo de 1140px el nav bajaba a una fila propia;
+   para volver a eso, ver docs/escritorio/colores-y-animacion.md (punto 14). */
+.header[data-nav-mode='side'] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.header[data-nav-mode='side'] .nav {
+  justify-self: center;
+}
+
+/* Antes de medir (el primer pintado, sin JavaScript todavía), en pantallas medianas: el mismo acomodo, y lo que
+   no quepa se recorta en vez de encimarse con el logo o los íconos. */
+@media (min-width: 721px) and (max-width: 1240px) {
+  .header:not([data-nav-mode]) {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  .nav {
-    justify-self: center;
-  }
-}
-
-/* Angosto: logo e íconos arriba, el nav abajo a todo lo ancho (con scroll si no cabe) */
-@media (max-width: 1140px) {
-  .header {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .header:not([data-nav-mode]) .nav {
     justify-self: center;
     max-width: 100%;
-    overflow-x: auto;
+    overflow: hidden;
   }
 }
 
@@ -462,6 +518,6 @@
 /* Con el panel abierto el chip se invierte igual que los demás botones de la barra. */
 .focusRunning.iconButtonOpen,
 .focusRunning.iconButtonOpen:hover {
-  background: var(--surface-inverted);
-  color: var(--text-on-inverted);
+  background: var(--selected);
+  color: var(--on-selected);
 }

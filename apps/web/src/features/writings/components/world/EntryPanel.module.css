@@ -47,7 +47,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-16);
   cursor: pointer;
-  transition: border-color var(--duration-base) ease;
+  transition: border-color var(--duration-base) var(--ease-out);
 }
 
 .kid:hover {
@@ -90,7 +90,7 @@
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--duration-base) ease;
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .primary {
@@ -100,7 +100,7 @@
 }
 
 .primary:hover {
-  transform: translateY(-1px);
+  transform: translateY(var(--lift-sm));
   color: var(--text-on-inverted);
 }
 
@@ -110,15 +110,20 @@
 }
 
 .soft:hover {
-  background: var(--border);
+  background: var(--surface-muted-hover);
   color: var(--text);
 }
 
 .danger {
   min-height: 36px;
   padding: 0 var(--space-7);
-  background: var(--danger);
-  color: var(--surface);
+  /* Rojo suave: lo borrado va a la papelera (se puede recuperar) */
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--danger-soft-hover);
 }
 
 .primary:focus-visible,

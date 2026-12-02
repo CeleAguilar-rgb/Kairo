@@ -91,13 +91,13 @@
   font-weight: 500;
   text-decoration: none;
   transition:
-    transform 200ms ease,
-    background 200ms ease;
+    transform var(--duration-base) var(--ease-out),
+    background var(--duration-base) var(--ease-out);
 }
 
 .boardLink:hover {
-  transform: translateY(-1px);
-  background: var(--surface-hover);
+  transform: translateY(var(--lift-sm));
+  background: var(--surface-card-hover);
   color: var(--text);
 }
 
@@ -127,7 +127,7 @@
 }
 
 .more:hover {
-  background: var(--surface-hover);
+  background: var(--surface-card-hover);
 }
 
 .more:focus-visible,

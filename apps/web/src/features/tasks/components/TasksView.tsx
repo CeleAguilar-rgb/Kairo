@@ -11,10 +11,11 @@ import { Doodle } from '@/components/ui/Doodle'
 import { FilterOptions, FilterSheet } from '@/components/ui/FilterSheet'
 import responsive from '@/components/ui/responsive.module.css'
 import { Segmented } from '@/components/ui/Segmented'
+import { Swap } from '@/components/ui/Swap'
 import { useToast } from '@/components/ui/Toast'
 import { projectTone } from '@/features/projects'
 import type { IsoDate } from '@/lib/dates'
-import { EASE_OUT, SPRING } from '@/lib/motion'
+import { EASE_OUT, PRESS, SPRING } from '@/lib/motion'
 import { useNarrowScreen } from '@/lib/use-narrow-screen'
 
 import { createTask, deleteTask, restoreTask, updateTaskNotes, updateTaskStatus } from '../actions'
@@ -99,7 +100,9 @@ export function TasksView({
   const activeProject = projects.find((p) => p.id === projectFilter) ?? null
 
   const pendingTotal = tasks.filter((t) => t.status !== 'done').length
-  const summary = summarizePending(tasks, today, weekEnd)
+  // El resumen se desvanece en su lugar al marcar una tarea (Swap).
+  const summaryText = summarizePending(tasks, today, weekEnd)
+  const summary = <Swap value={summaryText} />
 
   function patch(taskId: string, change: (task: Task) => Task) {
     setTasks((current) => current.map((t) => (t.id === taskId ? change(t) : t)))
@@ -276,7 +279,7 @@ export function TasksView({
               className={styles.bolt}
               initial={{ scale: 0, rotate: -50 }}
               animate={{ scale: 1, rotate: 10 }}
-              transition={{ ...SPRING.pop, delay: 0.5 }}
+              transition={{ ...SPRING.celebrate, delay: 0.5 }}
               whileHover={{ rotate: -8, scale: 1.1 }}
             >
               <Doodle kind="bolt" size={42} />
@@ -332,7 +335,7 @@ export function TasksView({
                 .join(' ')}
               aria-pressed={showDone}
               onClick={() => setShowDone((value) => !value)}
-              whileTap={{ scale: 0.96 }}
+              whileTap={PRESS.button}
             >
               <LineIcon d="M5 12l5 5L20 7" size={16} strokeWidth={2} />
               Mostrar hechas

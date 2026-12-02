@@ -18,7 +18,8 @@
 
 .panel {
   position: sticky;
-  top: var(--space-7);
+  /* Debajo de la barra de arriba, que también se queda fija en el escritorio */
+  top: calc(var(--topnav-height) + var(--space-7));
   gap: var(--space-8);
 }
 
@@ -102,11 +103,11 @@
   background: var(--surface-raised);
   color: var(--text);
   cursor: pointer;
-  transition: background var(--duration-base) ease;
+  transition: background var(--duration-base) var(--ease-out);
 }
 
 .viewToggle:hover {
-  background: var(--surface-hover);
+  background: var(--surface-raised-hover);
 }
 
 .viewToggle:focus-visible {
@@ -123,6 +124,15 @@
 .chipsScroll {
   margin-inline: calc(var(--space-11) * -1);
   padding-inline: var(--space-11);
+}
+
+/* En el teléfono se ven unos cinco días, con degradado en las orillas, y el elegido (hoy al abrir) queda al
+   centro aunque sea el primero o el último de la semana: el hueco de cada orilla mide media tira menos medio
+   día. La tira es más ancha que su contenedor (el margen negativo de arriba), por eso el 50% lleva + --space-11. */
+@media (max-width: 720px) {
+  .chipsScroll {
+    padding-inline: calc(50% + var(--space-11) - 30px);
+  }
 }
 
 /* Cada día pide 60px como mínimo: si caben se reparten el ancho; si no, se deslizan. */
@@ -145,7 +155,7 @@
   border-radius: var(--radius-12);
   background: var(--surface-raised);
   cursor: pointer;
-  transition: background var(--duration-base) ease;
+  transition: background var(--duration-base) var(--ease-out);
 }
 
 .chip:focus-visible {
@@ -158,8 +168,8 @@
 }
 
 .chipOn {
-  background: var(--surface-inverted);
-  color: var(--text-on-inverted);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 
 .dayMeals {
@@ -222,13 +232,13 @@
   line-height: 1.3;
   background: var(--surface-raised);
   transition:
-    transform 150ms ease,
-    box-shadow 150ms ease,
-    background var(--duration-base) ease;
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    background var(--duration-base) var(--ease-out);
 }
 
 .slot:hover {
-  transform: translateY(-1px);
+  transform: translateY(var(--lift-sm));
 }
 
 .slot:focus-visible {
@@ -333,7 +343,7 @@
 }
 
 .clear:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

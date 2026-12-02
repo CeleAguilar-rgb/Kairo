@@ -51,7 +51,7 @@
   cursor: pointer;
   font-weight: 500;
   color: var(--text);
-  transition: background var(--duration-base) ease;
+  transition: background var(--duration-base) var(--ease-out);
 }
 
 .tab:hover {
@@ -59,8 +59,8 @@
 }
 
 .tabActive {
-  background: var(--surface-inverted);
-  color: var(--text-on-inverted);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 
 .tab:focus-visible,
@@ -71,7 +71,9 @@
 
 @media (max-width: 860px) {
   .layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): con 1fr la columna no baja del ancho mínimo de lo que lleva y una fila que no se parte
+       (las opciones de Apariencia) ensanchaba la tarjeta más allá de la pantalla en lugar de deslizarse. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .side {

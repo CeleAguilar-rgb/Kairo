@@ -26,7 +26,7 @@
   border-radius: var(--radius-18);
   background: var(--surface-raised);
   color: var(--text);
-  transition: color var(--duration-base) ease;
+  transition: color var(--duration-base) var(--ease-out);
 }
 
 .day:hover:not(.daySelected) {
@@ -39,15 +39,15 @@
 }
 
 .daySelected {
-  color: var(--text-on-inverted);
+  color: var(--on-selected);
 }
 
-/* La píldora oscura que viaja entre días (layoutId) */
+/* La píldora oscura del día elegido: aparece en su lugar (WeekCard.tsx) */
 .dayPill {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--surface-inverted);
+  background: var(--selected);
   box-shadow: var(--selected-ring);
 }
 
@@ -80,7 +80,7 @@
   margin-top: var(--space-1);
   border-radius: 50%;
   background: transparent;
-  transition: background var(--duration-base) ease;
+  transition: background var(--duration-base) var(--ease-out);
 }
 
 .dotOn {
@@ -91,9 +91,13 @@
   background: var(--accent);
 }
 
-/* Recorta los eventos que salen hacia un lado; el alto lo da el contenido */
+/* Recorta los eventos que salen hacia un lado y, mientras la tarjeta se alarga, los que todavía no caben. Su alto
+   lo anima WeekCard.tsx siguiendo el de la lista que se ve. */
 .eventsViewport {
   position: relative;
+  /* Llena lo que sobre de la tarjeta cuando la de al lado es más alta: así su alto visible es el de verdad y la
+     animación de WeekCard.tsx parte de ahí y llega ahí. */
+  flex: 1 1 auto;
   overflow: hidden;
   margin: 0 calc(var(--space-3) * -1);
   padding: 0 var(--space-3);
@@ -187,9 +191,14 @@
 }
 
 /* Teléfono: siete días de 56 px no caben en la tarjeta (se veían apachurrados), así que la fila se
-   desliza de lado (ScrollTabs) con el día elegido al centro. */
+   desliza de lado (ScrollTabs con centerEdges): se ven unos cinco, con degradado en las orillas, y el
+   día elegido (hoy al abrir) queda al centro aunque sea el primero o el último de la semana. */
 @media (max-width: 720px) {
+  .days {
+    --center-item: 56px;
+  }
+
   .day {
-    flex: 1 0 56px;
+    flex: 0 0 56px;
   }
 }

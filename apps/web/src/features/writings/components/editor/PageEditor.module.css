@@ -68,11 +68,11 @@
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  transition: background var(--duration-base) ease;
+  transition: background var(--duration-base) var(--ease-out);
 }
 
 .more:hover {
-  background: var(--surface-hover);
+  background: var(--surface-card-hover);
 }
 
 .more:focus-visible {
@@ -281,7 +281,7 @@
 
 .person:hover {
   color: var(--text);
-  background: var(--surface-raised);
+  background: var(--surface-muted-hover);
 }
 
 /* El estado y la etiqueta se ven como las etiquetas del canvas, pero se pueden cambiar */
@@ -549,7 +549,7 @@
   height: 14px;
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-  transition: transform var(--duration-base) ease;
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .content :global(.ProseMirror [data-type='details'].is-open > button)::before {

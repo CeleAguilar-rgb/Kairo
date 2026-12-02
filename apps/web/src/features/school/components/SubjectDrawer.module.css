@@ -33,7 +33,7 @@
   border-radius: var(--radius-pill);
   cursor: pointer;
   transition:
-    background var(--duration-base) ease,
+    background var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-spring);
 }
 
@@ -94,8 +94,8 @@
 }
 
 .daySelected {
-  background: var(--surface-inverted);
-  color: var(--text-on-inverted);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 
 .day:focus-visible,
