@@ -16,6 +16,7 @@ import {
   clampMonth,
   debtView,
   incomeSourcesText,
+  leftNote,
   monthBars,
   monthOf,
   monthStartOf,
@@ -25,7 +26,7 @@ import {
   savingView,
   shiftMonth,
   toMembership,
-  totalsOf,
+  totalsWithCarry,
   transactionsOfMonth,
 } from './finance-utils'
 import { buildFinanceSeed } from './mock'
@@ -121,14 +122,18 @@ export async function getFinanceSummary(raw?: string): Promise<FinanceSummary> {
     }))
 
   const day = dayOfMonth(ctx.today)
+  // "Te queda" suma lo que sobró de los meses anteriores (decisión #65).
+  // `?? 0`: si la API desplegada todavía no manda el campo, "Te queda" no sale como NaN (solo sin lo de antes).
+  const totals = totalsWithCarry(month, world.transactions, world.openingBalanceCents ?? 0)
+  const daysText = isCurrentMonth ? `Van ${day} ${day === 1 ? 'día' : 'días'}; quedan ${daysInMonth(ctx.today) - day}` : 'Mes cerrado'
   return {
     month,
     isCurrentMonth,
-    totals: totalsOf(monthTransactions),
+    totals,
     notes: {
       income: incomeSourcesText(monthTransactions, world.categories),
       saved: savedTargetsText(monthTransactions, world.savings),
-      left: isCurrentMonth ? `Van ${day} ${day === 1 ? 'día' : 'días'}; quedan ${daysInMonth(ctx.today) - day}` : 'Mes cerrado',
+      left: leftNote(totals.carriedCents, month, daysText),
     },
     bars: monthBars(monthWindow(current), world.transactions, month),
     budget: rows.filter((row) => row.limitCents !== null).slice(0, 5),

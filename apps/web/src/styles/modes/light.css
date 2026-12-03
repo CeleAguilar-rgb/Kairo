@@ -18,6 +18,17 @@
   --warm-line: var(--amber-200);
   --progress-ink: var(--ink-900);
   --art-ink: var(--ink-900);
+  --doodle-accent-line: currentColor;
+  --doodle-accent-fill: var(--accent);
+  --doodle-warm-line: currentColor;
+  --doodle-warm-fill: var(--accent-warm);
+  --doodle-paper-line: currentColor;
+  --doodle-paper-fill: var(--surface);
+  --project-cover-accent-bg: var(--accent-soft);
+  --project-cover-accent: var(--accent);
+  --project-cover-warm-bg: var(--accent-warm);
+  --project-cover-warm: var(--accent-warm);
+  --project-cover-glow: var(--surface);
   --selected-ring: var(--ring-none);
 
   --bg: var(--cream-200);

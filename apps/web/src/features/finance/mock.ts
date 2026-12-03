@@ -298,5 +298,7 @@ export function buildFinanceSeed(ctx: MockContext): FinanceSeed {
     debts: debts.map((debt) => ({ ...debt, paidCents: paidOf(debt.id, ordered), lastPaymentOn: lastPaymentOf(debt.id) })),
     memberships,
     budgetAlerts: { at80: true, overLimit: true },
+    // La demo no tiene movimientos más viejos que la ventana de 6 meses.
+    openingBalanceCents: 0,
   }
 }

@@ -30,11 +30,12 @@ export class RecordsService {
   async getRecords(userId: string, from: string) {
     await this.categoriesRepository.ensureDefaults(userId)
 
-    const [cards, archivedCards, categories, transactions, savings, debts, savedTotals, debtTotals, memberships, settings] = await Promise.all([
+    const [cards, archivedCards, categories, transactions, openingBalanceCents, savings, debts, savedTotals, debtTotals, memberships, settings] = await Promise.all([
       this.cardsRepository.findLive(userId),
       this.cardsRepository.findArchived(userId),
       this.categoriesRepository.findLive(userId),
       this.transactionsRepository.findFrom(userId, from),
+      this.transactionsRepository.netBefore(userId, from),
       this.savingsRepository.findLive(userId),
       this.debtsRepository.findLive(userId),
       this.transactionsRepository.savedTotals(userId),
@@ -60,6 +61,8 @@ export class RecordsService {
         const categoryId = row.categoryId && liveIds.has(row.categoryId) ? row.categoryId : fallbackFor[row.kind]
         return toTransaction(row, categoryId)
       }),
+      // Lo que te quedaba antes de `from`: de aquí arranca el sobrante que pasa de un mes a otro (decisión #65).
+      openingBalanceCents,
       savings: savings.map((row) => toSaving(row, savedTotals.get(row.id) ?? 0)),
       debts: debts.map((row) => toDebt(row, debtTotals.get(row.id) ?? { paidCents: 0, lastPaymentOn: null })),
       memberships: memberships.map(toMembership),

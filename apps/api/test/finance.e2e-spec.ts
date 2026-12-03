@@ -73,6 +73,7 @@ type Records = {
   debts: { id: string; paidCents: number; lastPaymentOn: string | null; nextPaymentOn: string | null }[]
   memberships: { id: string }[]
   budgetAlerts: { at80: boolean; overLimit: boolean }
+  openingBalanceCents: number
 }
 
 describe('Finanzas (e2e)', () => {
@@ -132,6 +133,27 @@ describe('Finanzas (e2e)', () => {
     it('rechaza una fecha de inicio que falta o no es una fecha', async () => {
       await get(userA, '/v1/finance/records').expect(400)
       await get(userA, '/v1/finance/records?from=ayer').expect(400)
+    })
+
+    // Lo que sobra de un mes pasa al siguiente (decisión #65): la API suma lo que quedaba antes de `from`. Las
+    // fechas son de 1999 para que no se mezclen con los movimientos del resto de los tests.
+    it('openingBalanceCents suma lo de antes de `from`, sin lo borrado ni lo de otra persona', async () => {
+      const salary = await category(userA, 'salary')
+      const dining = await category(userA, 'dining')
+      const payroll = await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'income', categoryId: salary.id, amountCents: 1_700_000, occurredOn: '1999-11-30' })).expect(201)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining.id, amountCents: 50_000, occurredOn: '1999-11-15' })).expect(201)
+      // Lo del mismo día de `from` ya no es "de antes": viene en la lista de movimientos.
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining.id, amountCents: 20_000, occurredOn: '1999-12-01' })).expect(201)
+
+      expect((await records(userA, '1999-12-01')).openingBalanceCents).toBe(1_650_000)
+      expect((await records(userA, '1999-11-01')).openingBalanceCents).toBe(0)
+      expect((await records(userB, '1999-12-01')).openingBalanceCents).toBe(0)
+
+      // Borrar la nómina la saca de lo que se arrastra; "Deshacer" la regresa.
+      const deleted = await del(userA, `/v1/finance/transactions/${payroll.body.id}`).expect(200)
+      expect((await records(userA, '1999-12-01')).openingBalanceCents).toBe(-50_000)
+      await post(userA, '/v1/finance/undo', { token: deleted.body.undoToken }).expect(201)
+      expect((await records(userA, '1999-12-01')).openingBalanceCents).toBe(1_650_000)
     })
 
     it('crea las categorías de arranque la primera vez, una sola vez, sin límites', async () => {
@@ -583,7 +605,7 @@ describe('Finanzas (e2e)', () => {
       await del(userA, `/v1/finance/cards/${archived}`).expect(200)
 
       const full = await records(userA)
-      expect(keys(full)).toEqual(['archivedCards', 'budgetAlerts', 'cards', 'categories', 'debts', 'memberships', 'savings', 'transactions'])
+      expect(keys(full)).toEqual(['archivedCards', 'budgetAlerts', 'cards', 'categories', 'debts', 'memberships', 'openingBalanceCents', 'savings', 'transactions'])
 
       expect(keys(full.cards[0]!)).toEqual(['color', 'cutDay', 'dueDay', 'id', 'kind', 'last4', 'name'])
       expect(keys(full.archivedCards[0]!)).toEqual(['color', 'cutDay', 'dueDay', 'id', 'kind', 'last4', 'name'])
@@ -609,6 +631,7 @@ describe('Finanzas (e2e)', () => {
       }
       for (const item of full.savings) expect(Number.isInteger(item.savedCents)).toBe(true)
       for (const item of full.debts) expect(Number.isInteger(item.paidCents)).toBe(true)
+      expect(Number.isInteger(full.openingBalanceCents)).toBe(true)
     })
 
     it('GET /finance/memberships devuelve exactamente la forma de MembershipsData', async () => {

@@ -30,8 +30,8 @@
   - La píldora del menú aparecía a media pantalla y subía a su lugar al abrir otra página estando abajo (por ejemplo, "Día a día" desde Inicio). Era un error, no algo a propósito. Motion mide en coordenadas de la página y la barra está fija: el repintado de la ruta nueva medía la píldora antes y después de que Next subiera la página. Se arregló con `layoutDependency` en la píldora de `Topnav.tsx` y en la de `BottomTabs.tsx`. En el escritorio el error llegó con el menú fijo (punto 15); en el teléfono ya pasaba en `movil`. `layoutRoot` se probó y no sirve con `layoutId`.
 
 ## Decisiones tomadas
-- #60: estados y movimiento parejos (también en `docs/guides/decisions.md`). Se aparta del canvas en el rojo de borrar, la sección activa en oscuro y el foco de los campos, y ajusta la #58 (el morado de oscuro). Lo aprobó el usuario; **falta que Celeste lo revise**.
-- #61: el menú de arriba del escritorio en una fila (lo que no cabe, al menú del avatar) y fijo al bajar, más la regla de que nada cambia de golpe (`Swap`). También falta que Celeste lo revise.
+- #61: estados y movimiento parejos (también en `docs/guides/decisions.md`). Se aparta del canvas en el rojo de borrar, la sección activa en oscuro y el foco de los campos, y ajusta la #58 (el morado de oscuro). Lo aprobó el usuario; **falta que Celeste lo revise**.
+- #62: el menú de arriba del escritorio en una fila (lo que no cabe, al menú del avatar) y fijo al bajar, más la regla de que nada cambia de golpe (`Swap`). También falta que Celeste lo revise.
 
 ## Archivos o partes importantes que se tocaron
 - `apps/web/src/styles/` (`tokens.css`, `states.css`, `semantic.css`, `modes/light.css`, `modes/dark.css`) y `app/globals.css`.

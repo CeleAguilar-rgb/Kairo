@@ -101,7 +101,30 @@ export function totalsOf(transactions: Transaction[]): MonthTotals {
     else if (transaction.kind === 'saving_withdrawal') savedCents -= transaction.amountCents
     else debtPaidCents += transaction.amountCents
   }
-  return { incomeCents, expenseCents, savedCents, debtPaidCents, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents }
+  return { incomeCents, expenseCents, savedCents, debtPaidCents, carriedCents: 0, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents }
+}
+
+// Lo que pasa a `month` de los meses anteriores (decisión #65): lo que quedaba antes de la ventana más lo que
+// quedó de cada movimiento anterior al día 1 de `month`. Lo borrado ya no viene en `transactions` ni en
+// `openingBalanceCents`, así que deja de contar solo.
+export function carriedInto(month: MonthKey, transactions: Transaction[], openingBalanceCents: number): number {
+  const start = monthStartOf(month)
+  return openingBalanceCents + totalsOf(transactions.filter((item) => item.occurredOn < start)).leftCents
+}
+
+// Los totales del mes con lo que traías sumado a "Te queda". Ingresos, gastos y lo apartado siguen siendo
+// solo del mes.
+export function totalsWithCarry(month: MonthKey, transactions: Transaction[], openingBalanceCents: number): MonthTotals {
+  const totals = totalsOf(transactionsOfMonth(transactions, month))
+  const carriedCents = carriedInto(month, transactions, openingBalanceCents)
+  return { ...totals, carriedCents, leftCents: totals.leftCents + carriedCents }
+}
+
+// La línea bajo "Te queda": "Traes $9,300 de noviembre" o, sin nada de antes, los días que van ("Van 2 días;
+// quedan 29" o "Mes cerrado"). Las dos juntas no caben en la tarjeta.
+export function leftNote(carriedCents: number, month: MonthKey, daysText: string): string {
+  if (carriedCents === 0) return daysText
+  return `Traes ${formatMoney(carriedCents)} de ${monthWord(shiftMonth(month, -1))}`
 }
 
 export const transactionsOfMonth = (transactions: Transaction[], month: MonthKey) => transactions.filter((item) => item.occurredOn.startsWith(month))

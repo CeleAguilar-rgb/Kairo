@@ -19,7 +19,22 @@
   --accent-line: var(--p-400);
   --warm-line: var(--sand-night);
   --progress-ink: var(--bone-300);
-  --art-ink: var(--bone-300);
+  --art-ink: var(--bone-100);
+  /* Doodles: el contorno lleva el color y el relleno es un velo. Los rellenos de claro (--accent,
+     --accent-warm, --surface) en oscuro casi no se distinguían del fondo. Decisión #63. */
+  --doodle-accent-line: var(--p-400);
+  --doodle-accent-fill: color-mix(in srgb, var(--p-400) 22%, transparent);
+  --doodle-warm-line: var(--amber-glow);
+  --doodle-warm-fill: color-mix(in srgb, var(--amber-glow) 22%, transparent);
+  --doodle-paper-line: currentColor;
+  --doodle-paper-fill: color-mix(in srgb, var(--text) 10%, transparent);
+  /* Portadas de proyecto: fondos profundos del tema y figuras de luz. Con --accent-soft y
+     --accent-warm (pensados para chips) se veían café y grisáceas. Decisión #64. */
+  --project-cover-accent-bg: var(--p-900);
+  --project-cover-accent: var(--p-400);
+  --project-cover-warm-bg: var(--amber-deep);
+  --project-cover-warm: var(--amber-glow);
+  --project-cover-glow: var(--amber-glow);
   --selected-ring: var(--ring-bone-22);
 
   --bg: var(--night-0);

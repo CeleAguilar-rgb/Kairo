@@ -141,6 +141,9 @@ export type FinanceRecords = {
   debts: DebtRecord[]
   memberships: MembershipRecord[]
   budgetAlerts: { at80: boolean; overLimit: boolean }
+  // Lo que te quedaba antes del primer día de `transactions` (ingresos − gastos − ahorro − pagos de deuda de
+  // todo lo anterior). Con eso y los movimientos se arma lo que pasa de un mes a otro (decisión #65).
+  openingBalanceCents: number
 }
 
 // Lo mínimo que leen Inicio, la Agenda y Membresías (`GET /finance/memberships`).
@@ -154,7 +157,9 @@ export type MonthTotals = {
   // Lo apartado a ahorros en el mes, menos lo que se retiró.
   savedCents: number
   debtPaidCents: number
-  // Lo que te queda: ingresos − gastos − ahorro − pagos de deuda.
+  // Lo que traías de los meses anteriores (puede ser negativo). 0 en los totales de un mes suelto.
+  carriedCents: number
+  // Lo que te queda: lo que traías + ingresos − gastos − ahorro − pagos de deuda.
   leftCents: number
 }
 

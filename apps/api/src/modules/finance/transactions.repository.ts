@@ -162,6 +162,19 @@ export class TransactionsRepository {
     return new Map(rows.map((row) => [row.debtId as string, { paidCents: Number(row.total), lastPaymentOn: row.lastPaymentOn }]))
   }
 
+  // Lo que te quedaba antes de `from` (sin incluirlo): ingresos − gastos − aportes a ahorros + retiros −
+  // pagos de deuda de todos los movimientos vivos anteriores. Es el punto de partida del sobrante que pasa
+  // de un mes a otro (decisión #65); lo que está en la papelera no cuenta.
+  async netBefore(userId: string, from: string): Promise<number> {
+    const [row] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
+      })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), lt(transactions.occurredOn, from)))
+    return Number(row?.total ?? 0)
+  }
+
   // Lo gastado por categoría en un rango de días (de `from` incluido a `until` sin incluir). Una fila con
   // categoryId nulo es un gasto sin categoría (la categoría se purgó de la papelera).
   async spentByCategory(userId: string, from: string, until: string) {

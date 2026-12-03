@@ -43,7 +43,7 @@ Fuente: el documento "Mi tablero · Funcionalidades y base de datos" del usuario
 ## Finanzas (solo pesos)
 
 - Pestañas: Resumen, Movimientos, Ahorros y deudas, Membresías, Presupuesto.
-- Ingresos y gastos con categoría y tarjeta; "te queda" del mes y gráfica de 6 meses.
+- Ingresos y gastos con categoría y tarjeta; "te queda" del mes y gráfica de 6 meses. Lo que sobra de un mes pasa al siguiente (decisión #65); si se borra el ingreso, deja de contar.
 - Ahorros con meta y aportes o retiros; deudas con pagos y aviso cuando se liquidan.
 - Membresías con la tarjeta que las paga, cobro mensual o anual y próximos cobros. Borrar una tarjeta pregunta qué hacer con sus membresías.
 - Presupuesto con límite por categoría y aviso al pasarse.

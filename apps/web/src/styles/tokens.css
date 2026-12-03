@@ -62,6 +62,8 @@
   --sand-night: #e6d6b4;
   --ink-on-lavender: #17151f;
   --amber-night: #3a3326;
+  --amber-glow: #e3c286;
+  --amber-deep: #4a3a1c;
   --danger-night: #f0a08c;
   /* No está en el canvas: el mismo tono de --danger-night, bajado para usarlo de fondo. */
   --danger-night-soft: #3a2a25;

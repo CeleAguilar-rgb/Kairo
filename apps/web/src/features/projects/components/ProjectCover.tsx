@@ -10,10 +10,15 @@ const INK = 'var(--text)'
 const DARK = 'var(--surface-inverted)'
 // Las figuras rellenas de tinta: en oscuro se aclaran para no perderse contra el fondo.
 const SHAPE = 'var(--art-ink)'
-const LAVENDER = 'var(--accent)'
-const LAVENDER_SOFT = 'var(--accent-soft)'
+// Los rellenos de color tienen variables propias de portada: en claro valen lo mismo que
+// --accent, --accent-soft, --accent-warm y --surface; en oscuro son fondos profundos del tema
+// y figuras de luz, en vez de los tonos apagados de los chips (decisión #64).
+const LAVENDER = 'var(--project-cover-accent)'
+const LAVENDER_SOFT = 'var(--project-cover-accent-bg)'
 const PAPER = 'var(--surface)'
-const WARM = 'var(--accent-warm)'
+const WARM = 'var(--project-cover-warm)'
+const WARM_BG = 'var(--project-cover-warm-bg)'
+const GLOW = 'var(--project-cover-glow)'
 const CREAM_ON_DARK = 'var(--text-on-inverted)'
 const SAND = 'var(--surface-muted)'
 const RAISED = 'var(--surface-raised)'
@@ -46,8 +51,8 @@ const ART: Record<ProjectCoverKey, ReactNode> = {
   // Olas: dos olas y un sol
   olas: (
     <>
-      <rect width="400" height="200" fill={WARM} />
-      <circle cx="300" cy="64" r="30" fill={PAPER} stroke={INK} strokeWidth="4" />
+      <rect width="400" height="200" fill={WARM_BG} />
+      <circle cx="300" cy="64" r="30" fill={GLOW} stroke={INK} strokeWidth="4" />
       <path
         d="M0 130c40-20 80 20 120 0s80-20 120 0 80 20 120 0 40-10 40-10M0 166c40-20 80 20 120 0s80-20 120 0 80 20 120 0 40-10 40-10"
         fill="none"
@@ -82,7 +87,7 @@ const ART: Record<ProjectCoverKey, ReactNode> = {
       <rect x="74" y="126" width="96" height="40" rx="14" fill={PAPER} stroke={INK} strokeWidth="3" />
       <path
         d="M318 34c1.4 14 7 21 25 26-17.6 2.6-23.4 9.4-25.6 27-2.6-17.4-9-24-25-26 16.4-4.6 23-12 25.6-27z"
-        fill={PAPER}
+        fill={GLOW}
         stroke={INK}
         strokeWidth="3"
         strokeLinejoin="round"
@@ -120,7 +125,7 @@ const ART: Record<ProjectCoverKey, ReactNode> = {
   // Juego de peluches: un peluche con ojos de X
   pel: (
     <>
-      <rect width="400" height="200" fill={WARM} />
+      <rect width="400" height="200" fill={WARM_BG} />
       <path
         d="M150 176c-30 0-44-22-40-52 2-18 10-30 6-48-3-14 8-24 20-18 10 5 14 12 26 12h56c12 0 16-7 26-12 12-6 23 4 20 18-4 18 4 30 6 48 4 30-10 52-40 52z"
         fill={PAPER}

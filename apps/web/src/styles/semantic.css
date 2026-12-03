@@ -17,6 +17,18 @@
  * --warm-line               texto dorado o arena sobre superficies oscuras (--accent-warm es un fondo y en oscuro no se leería)
  * --progress-ink            barra de avance neutra (en claro, tinta; en oscuro, hueso)
  * --art-ink                 figuras rellenas de tinta en las ilustraciones de portada
+ * --doodle-accent-line      trazo de las partes lavanda de un doodle (estrella, corazón, flor). En claro, el trazo de
+ *                           siempre (currentColor); en oscuro, el color del tema (decisión #63)
+ * --doodle-accent-fill      relleno de esas partes: en claro --accent; en oscuro, un velo del mismo color
+ * --doodle-warm-line        trazo de las partes cálidas (sol, rayo, café, centro de la flor)
+ * --doodle-warm-fill        relleno de las partes cálidas: en claro --accent-warm; en oscuro, un velo ámbar
+ * --doodle-paper-line       trazo de las partes "de papel" (nube)
+ * --doodle-paper-fill       relleno de las partes "de papel": en claro --surface; en oscuro, un velo del texto
+ * --project-cover-accent-bg fondo lavanda de una portada de proyecto (en claro --accent-soft; en oscuro, el 900 del tema)
+ * --project-cover-accent    figuras lavanda de una portada (en claro --accent; en oscuro, el 400 del tema)
+ * --project-cover-warm-bg   fondo cálido de una portada (en claro --accent-warm; en oscuro, un ámbar profundo)
+ * --project-cover-warm      figuras cálidas pequeñas de una portada (en claro --accent-warm; en oscuro, ámbar claro)
+ * --project-cover-glow      figuras "de luz" (sol de Olas, chispa de Dashboard): en claro --surface; en oscuro, ámbar claro
  * --selected-ring           anillo del elemento elegido y de la tarjeta destacada; en claro, invisible
  *
  * --bg                      fondo general de la app (crema)
