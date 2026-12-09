@@ -4,7 +4,7 @@ import { FINANCE_MONTHS_BACK } from '@kairo/shared'
 import { cache } from 'react'
 
 import { api } from '@/lib/api-client'
-import { dayOfMonth, daysInMonth, type IsoDate } from '@/lib/dates'
+import type { IsoDate } from '@/lib/dates'
 import { DEMO_MODE } from '@/lib/demo'
 import { getMockContext, type MockContext } from '@/lib/mock/context'
 
@@ -13,21 +13,24 @@ import {
   budgetRows,
   budgetTotals,
   categoryShares,
-  clampMonth,
+  clampPeriod,
   debtView,
   incomeSourcesText,
   leftNote,
-  monthBars,
   monthOf,
   monthStartOf,
-  monthWindow,
   monthlyEquivalentCents,
+  oldestPeriod,
+  periodBars,
+  periodOf,
+  periodProgress,
+  periodWindow,
   savedTargetsText,
   savingView,
   shiftMonth,
   toMembership,
   totalsWithCarry,
-  transactionsOfMonth,
+  transactionsOfPeriod,
 } from './finance-utils'
 import { buildFinanceSeed } from './mock'
 import type {
@@ -39,7 +42,7 @@ import type {
   Membership,
   MembershipsData,
   MembershipsView,
-  MonthKey,
+  PeriodKey,
   MovementsView,
   PaymentCard,
   SavingsDebtsView,
@@ -79,11 +82,10 @@ const loadMemberships = cache(async (): Promise<MembershipsData> => {
 // siguen diciendo con cuál se pagaron).
 const allCards = (world: FinanceRecords): PaymentCard[] => [...world.cards, ...world.archivedCards]
 
-// El mes que se está viendo (el de la dirección, recortado) y los límites para las flechas.
-export async function getFinanceMonth(raw?: string): Promise<{ month: MonthKey; current: MonthKey; oldest: MonthKey; today: IsoDate }> {
+// La quincena que se está viendo (la de la dirección, recortada) y los límites para las flechas.
+export async function getFinancePeriod(raw?: string): Promise<{ period: PeriodKey; current: PeriodKey; oldest: PeriodKey; today: IsoDate }> {
   const ctx = await getMockContext()
-  const current = monthOf(ctx.today)
-  return { month: clampMonth(raw, ctx.today), current, oldest: shiftMonth(current, -FINANCE_MONTHS_BACK), today: ctx.today }
+  return { period: clampPeriod(raw, ctx.today), current: periodOf(ctx.today), oldest: oldestPeriod(ctx.today), today: ctx.today }
 }
 
 // Los cobros que vienen, del más próximo al más lejano, solo de las membresías activas. Los leen Inicio
@@ -96,16 +98,16 @@ export async function listUpcomingPayments(): Promise<Membership[]> {
     .sort((a, b) => a.nextChargeOn.localeCompare(b.nextChargeOn))
 }
 
-// Resumen: las cifras del mes, la gráfica de 6 meses y un vistazo de presupuesto, ahorros, deudas, cobros y
-// movimientos.
+// Resumen: las cifras de la quincena, la gráfica de 12 quincenas y un vistazo de presupuesto, ahorros, deudas,
+// cobros y movimientos.
 export async function getFinanceSummary(raw?: string): Promise<FinanceSummary> {
   const { world, ctx } = await loadFinance()
-  const current = monthOf(ctx.today)
-  const month = clampMonth(raw, ctx.today)
-  const isCurrentMonth = month === current
+  const current = periodOf(ctx.today)
+  const period = clampPeriod(raw, ctx.today)
+  const isCurrentPeriod = period === current
 
-  const monthTransactions = transactionsOfMonth(world.transactions, month)
-  const rows = budgetRows(world.categories, monthTransactions)
+  const periodTransactions = transactionsOfPeriod(world.transactions, period)
+  const rows = budgetRows(world.categories, periodTransactions)
 
   const charges: ChargeRow[] = world.memberships
     .filter((record) => record.status === 'active')
@@ -121,21 +123,21 @@ export async function getFinanceSummary(raw?: string): Promise<FinanceSummary> {
       card: membership.card,
     }))
 
-  const day = dayOfMonth(ctx.today)
-  // "Te queda" suma lo que sobró de los meses anteriores (decisión #65).
+  const { done, left } = periodProgress(period, ctx.today)
+  // "Te queda" suma lo que sobró de las quincenas anteriores (decisiones #65 y #68).
   // `?? 0`: si la API desplegada todavía no manda el campo, "Te queda" no sale como NaN (solo sin lo de antes).
-  const totals = totalsWithCarry(month, world.transactions, world.openingBalanceCents ?? 0)
-  const daysText = isCurrentMonth ? `Van ${day} ${day === 1 ? 'día' : 'días'}; quedan ${daysInMonth(ctx.today) - day}` : 'Mes cerrado'
+  const totals = totalsWithCarry(period, world.transactions, world.openingBalanceCents ?? 0)
+  const daysText = isCurrentPeriod ? `Van ${done} ${done === 1 ? 'día' : 'días'}; quedan ${left}` : 'Quincena cerrada'
   return {
-    month,
-    isCurrentMonth,
+    period,
+    isCurrentPeriod,
     totals,
     notes: {
-      income: incomeSourcesText(monthTransactions, world.categories),
-      saved: savedTargetsText(monthTransactions, world.savings),
-      left: leftNote(totals.carriedCents, month, daysText),
+      income: incomeSourcesText(periodTransactions, world.categories),
+      saved: savedTargetsText(periodTransactions, world.savings),
+      left: leftNote(totals.carriedCents, period, daysText),
     },
-    bars: monthBars(monthWindow(current), world.transactions, month),
+    bars: periodBars(periodWindow(ctx.today), world.transactions, period),
     budget: rows.filter((row) => row.limitCents !== null).slice(0, 5),
     savings: world.savings.map((goal) => savingView(goal, world.transactions, ctx.today)).slice(0, 2),
     debts: world.debts
@@ -143,19 +145,19 @@ export async function getFinanceSummary(raw?: string): Promise<FinanceSummary> {
       .filter((debt) => debt.leftCents > 0)
       .slice(0, 2),
     charges,
-    moves: monthTransactions.slice(0, 5),
+    moves: periodTransactions.slice(0, 5),
     shares: categoryShares(rows),
     lookup: { categories: world.categories, cards: allCards(world) },
   }
 }
 
-// Movimientos: los de un mes y lo que hace falta para escribir uno nuevo.
+// Movimientos: los de una quincena y lo que hace falta para escribir uno nuevo.
 export async function getMovements(raw?: string): Promise<MovementsView> {
   const { world, ctx } = await loadFinance()
-  const month = clampMonth(raw, ctx.today)
+  const period = clampPeriod(raw, ctx.today)
   return {
-    month,
-    transactions: transactionsOfMonth(world.transactions, month),
+    period,
+    transactions: transactionsOfPeriod(world.transactions, period),
     lookup: { categories: world.categories, cards: allCards(world) },
     cards: world.cards,
     savings: world.savings,
@@ -197,13 +199,13 @@ export async function getMemberships(): Promise<MembershipsView> {
   }
 }
 
-// Presupuesto del mes en curso: el límite de cada categoría contra lo que va gastado.
+// Presupuesto de la quincena en curso: el límite de cada categoría contra lo que va gastado.
 export async function getBudget(): Promise<BudgetView> {
   const { world, ctx } = await loadFinance()
-  const rows = budgetRows(world.categories, transactionsOfMonth(world.transactions, monthOf(ctx.today)))
+  const rows = budgetRows(world.categories, transactionsOfPeriod(world.transactions, periodOf(ctx.today)))
   const { spentCents, plannedCents } = budgetTotals(rows)
   return {
-    month: monthOf(ctx.today),
+    period: periodOf(ctx.today),
     rows,
     spentCents,
     plannedCents,

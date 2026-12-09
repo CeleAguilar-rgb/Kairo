@@ -1,6 +1,6 @@
 'use server'
 
-import { financeIdSchema, financeUndoTokenSchema, quickExpenseSchema, transactionSchema } from '@kairo/shared'
+import { financeIdSchema, financePeriodSchema, financeUndoTokenSchema, quickExpenseSchema, transactionSchema } from '@kairo/shared'
 import { revalidatePath } from 'next/cache'
 
 import { api } from '@/lib/api-client'
@@ -86,17 +86,18 @@ export async function undoFinanceAction(token: string): Promise<FinanceActionRes
   }
 }
 
-// "Limpiar finanzas": manda todo lo de Finanzas (movimientos, ahorros, deudas, membresías y tarjetas) a la
-// papelera. No devuelve un token de Deshacer: se recupera pieza por pieza desde la Papelera. Las categorías y los
-// avisos de presupuesto se quedan.
-export async function clearFinanceAction(): Promise<{ ok: true; total: number } | { ok: false; message: string }> {
+// "Limpiar quincena": manda a la papelera los MOVIMIENTOS de una quincena (decisión #68). No devuelve un token de
+// Deshacer: se recupera pieza por pieza desde la Papelera. Ahorros, deudas, membresías, tarjetas y categorías se
+// quedan. La quincena se vuelve a validar aquí (una Server Action es un endpoint público) y otra vez en la API.
+export async function clearFinanceAction(period: string): Promise<{ ok: true; total: number } | { ok: false; message: string }> {
+  if (!financePeriodSchema.safeParse(period).success) return { ok: false, message: 'No encontramos esa quincena.' }
   try {
-    const result = await api.post<Record<'transactions' | 'savings' | 'debts' | 'memberships' | 'cards', number>>('/finance/clear', { confirm: true })
+    const result = await api.post<{ transactions: number }>('/finance/clear', { confirm: true, period })
     refresh()
     revalidatePath('/papelera')
-    return { ok: true, total: Object.values(result).reduce((sum, count) => sum + count, 0) }
+    return { ok: true, total: result.transactions }
   } catch (error) {
-    const failed = apiFailure(error, 'No pudimos limpiar Finanzas. Intenta de nuevo.')
-    return { ok: false, message: failed.ok ? 'No pudimos limpiar Finanzas. Intenta de nuevo.' : (failed.message ?? 'No pudimos limpiar Finanzas.') }
+    const failed = apiFailure(error, 'No pudimos limpiar la quincena. Intenta de nuevo.')
+    return { ok: false, message: failed.ok ? 'No pudimos limpiar la quincena. Intenta de nuevo.' : (failed.message ?? 'No pudimos limpiar la quincena.') }
   }
 }

@@ -17,6 +17,9 @@ import type { IsoDate } from '@/lib/dates'
 // De la tarjeta solo alias y últimos 4 dígitos (regla 9).
 export type { CardColor, CardKind, CategoryColor, CategoryKind, DebtKind, MembershipCadence, MembershipStatus, MonthKey, TransactionKind }
 
+// Una quincena: `AAAA-MM-1` (del 1 al 15) o `AAAA-MM-2` (del 16 al fin de mes). Decisión #68.
+export type PeriodKey = string
+
 export const CARD_KIND_LABEL: Record<CardKind, string> = {
   debit: 'Débito',
   credit: 'Crédito',
@@ -154,22 +157,22 @@ export type MembershipsData = { cards: PaymentCard[]; memberships: MembershipRec
 export type MonthTotals = {
   incomeCents: number
   expenseCents: number
-  // Lo apartado a ahorros en el mes, menos lo que se retiró.
+  // Lo apartado a ahorros en la quincena, menos lo que se retiró.
   savedCents: number
   debtPaidCents: number
-  // Lo que traías de los meses anteriores (puede ser negativo). 0 en los totales de un mes suelto.
+  // Lo que traías de las quincenas anteriores (puede ser negativo). 0 en los totales de un mes suelto.
   carriedCents: number
   // Lo que te queda: lo que traías + ingresos − gastos − ahorro − pagos de deuda.
   leftCents: number
 }
 
-export type MonthBar = {
-  month: MonthKey
+export type PeriodBar = {
+  period: PeriodKey
   label: string
   incomeCents: number
   expenseCents: number
   leftCents: number
-  // El mes que se está viendo.
+  // La quincena que se está viendo.
   selected: boolean
 }
 
@@ -222,12 +225,12 @@ export type CategoryShare = {
 }
 
 export type FinanceSummary = {
-  month: MonthKey
-  isCurrentMonth: boolean
+  period: PeriodKey
+  isCurrentPeriod: boolean
   totals: MonthTotals
   // La línea gris bajo cada cifra: "Sueldo y trabajo extra", "Fondo de emergencia", "Van 16 días; quedan 15".
   notes: { income: string; saved: string; left: string }
-  bars: MonthBar[]
+  bars: PeriodBar[]
   budget: BudgetRow[]
   savings: SavingView[]
   debts: DebtView[]
@@ -245,7 +248,7 @@ export type FinanceLookup = {
 }
 
 export type MovementsView = {
-  month: MonthKey
+  period: PeriodKey
   transactions: Transaction[]
   lookup: FinanceLookup
   // Opciones del formulario: las cuentas vivas (no las borradas), los ahorros y las deudas (con lo que falta).
@@ -275,12 +278,12 @@ export type MembershipsView = {
 }
 
 export type BudgetView = {
-  // El mes del presupuesto (el actual).
-  month: MonthKey
+  // La quincena del presupuesto (la actual).
+  period: PeriodKey
   rows: BudgetRow[]
   spentCents: number
   plannedCents: number
-  // "Van 16 de 31 días · gastaste el 33% de lo planeado".
+  // "Van 8 de 15 días · gastaste el 33% de lo planeado".
   progressText: string
   alerts: { at80: boolean; overLimit: boolean }
   lookup: FinanceLookup

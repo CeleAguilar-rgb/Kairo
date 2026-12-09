@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { PageEnter } from '@/components/layout/PageEnter'
 import { SectionPanel } from '@/components/layout/SectionPanel'
 import { FinanceHeader } from '@/features/finance'
-import { getFinanceMonth } from '@/features/finance/api'
+import { getFinancePeriod } from '@/features/finance/api'
 
 import styles from './layout.module.css'
 
@@ -12,8 +12,8 @@ import styles from './layout.module.css'
 // animar. Ese contenido va en un SectionPanel: al elegir una pestaña lo atenúa si tarda y lo cambia con un
 // fundido corto, para que se sienta la misma pantalla (decisión #28).
 export default async function FinanceLayout({ children }: { children: ReactNode }) {
-  // Sin `?mes`: de aquí salen solo el mes en curso y el más viejo que se puede ver, para el selector del teléfono.
-  const { today, current, oldest } = await getFinanceMonth()
+  // Sin `?quincena`: de aquí salen solo la quincena en curso y la más vieja que se puede ver, para el selector del teléfono.
+  const { today, current, oldest } = await getFinancePeriod()
 
   return (
     <PageEnter>

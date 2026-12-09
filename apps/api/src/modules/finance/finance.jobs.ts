@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { chargesOn, FALLBACK_CATEGORY_KEY } from '@kairo/shared'
+import { chargesOn, FALLBACK_CATEGORY_KEY, periodOf, periodRange } from '@kairo/shared'
 import { AccountService } from '../../account/account.service.js'
 import { NotificationsService } from '../notifications/notifications.service.js'
 import { CategoriesRepository } from './categories.repository.js'
-import { addDays, firstOfNextMonth, formatMoney, monthStartOf, spentPerCategory, todayIn } from './finance-utils.js'
+import { addDays, formatMoney, spentPerCategory, todayIn } from './finance-utils.js'
 import { MembershipsRepository } from './memberships.repository.js'
 import { SettingsRepository } from './settings.repository.js'
 import { TransactionsRepository } from './transactions.repository.js'
@@ -92,20 +92,21 @@ export class FinanceJobs {
     })
   }
 
-  // Los dos avisos del presupuesto (finance_settings; sin fila, los dos prendidos). Uno por categoría y por mes: la
-  // clave lleva el mes, así el mes siguiente vuelve a avisar. Si ya se pasó, solo se avisa eso (el del 80% sobra).
+  // Los dos avisos del presupuesto (finance_settings; sin fila, los dos prendidos). Uno por categoría y por quincena
+  // (decisión #68): la clave lleva la quincena, así la siguiente vuelve a avisar. Si ya se pasó, solo se avisa eso (el del 80% sobra).
   private async budgetAlerts(userId: string, today: string, now: Date): Promise<number> {
     const settings = await this.settingsRepository.find(userId)
     const at80 = settings?.budgetAlertAt80 ?? true
     const over = settings?.budgetAlertOver ?? true
     if (!at80 && !over) return 0
 
+    const period = periodOf(today)
+    const range = periodRange(period)
     const [live, spent] = await Promise.all([
       this.categoriesRepository.findLive(userId),
-      this.transactionsRepository.spentByCategory(userId, monthStartOf(today), firstOfNextMonth(today)),
+      this.transactionsRepository.spentByCategory(userId, range.from, addDays(range.to, 1)),
     ])
     const spentBy = spentPerCategory(live, spent, FALLBACK_CATEGORY_KEY)
-    const month = today.slice(0, 7)
 
     let sent = 0
     for (const category of live) {
@@ -118,11 +119,11 @@ export class FinanceJobs {
         userId,
         {
           title: isOver ? `Te pasaste del presupuesto de ${category.name}` : `Llevas el 80% de ${category.name}`,
-          body: `${formatMoney(cents)} de ${formatMoney(limit)} este mes.`,
+          body: `${formatMoney(cents)} de ${formatMoney(limit)} esta quincena.`,
           link: '/finanzas/presupuesto',
           sourceType: 'budget',
           sourceId: category.id,
-          dedupeKey: `${isOver ? 'budgetOver' : 'budget80'}:${category.id}:${month}`,
+          dedupeKey: `${isOver ? 'budgetOver' : 'budget80'}:${category.id}:${period}`,
         },
         now,
       )

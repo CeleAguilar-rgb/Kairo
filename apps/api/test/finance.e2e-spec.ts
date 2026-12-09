@@ -575,8 +575,8 @@ describe('Finanzas (e2e)', () => {
       await post(userA, '/v1/finance/budget/alerts', { at80: 'sí', overLimit: true }).expect(400)
     })
 
-    it('"Usar lo real" sin gastos este mes avisa, y con gastos redondea a $50 y se puede deshacer', async () => {
-      // Beto todavía no tiene ningún gasto de este mes.
+    it('"Usar lo real" sin gastos en la quincena avisa, y con gastos redondea a $50 y se puede deshacer', async () => {
+      // Beto todavía no tiene ningún gasto en la quincena en curso.
       const nothing = await post(userB, '/v1/finance/budget/adopt-actual').expect(400)
       expect(nothing.body.error.code).toBe('NOTHING_TO_ADOPT')
 
@@ -643,37 +643,59 @@ describe('Finanzas (e2e)', () => {
     })
   })
 
-  describe('"Limpiar finanzas"', () => {
-    it('exige confirmación y no hace nada sin ella', async () => {
+  describe('"Limpiar quincena"', () => {
+    it('exige confirmación y una quincena válida, y no hace nada sin ellas', async () => {
       await post(userB, '/v1/finance/clear', {}).expect(400)
-      await post(userB, '/v1/finance/clear', { confirm: false }).expect(400)
+      await post(userB, '/v1/finance/clear', { confirm: true }).expect(400)
+      await post(userB, '/v1/finance/clear', { confirm: false, period: '2027-03-1' }).expect(400)
+      await post(userB, '/v1/finance/clear', { confirm: true, period: '2027-03-3' }).expect(400)
+      await post(userB, '/v1/finance/clear', { confirm: true, period: '2027-13-1' }).expect(400)
+      await post(userB, '/v1/finance/clear', { confirm: true, period: '2027-03' }).expect(400)
     })
 
-    it('manda todo lo de la persona a la papelera, deja las categorías y no toca a nadie más', async () => {
-      await post(userB, '/v1/finance/transactions', newTransaction({ categoryId: (await category(userB, 'dining')).id, concept: 'De Beto' })).expect(201)
-      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: (await category(userA, 'dining')).id, concept: 'De Ana' })).expect(201)
-      const card = await post(userA, '/v1/finance/cards', newCard()).expect(201)
-      await post(userA, '/v1/finance/memberships', newMembership({ cardId: card.body.id })).expect(201)
+    it('manda a la papelera solo los movimientos de esa quincena y nada más', async () => {
+      const dining = (await category(userA, 'dining')).id
+      const diningB = (await category(userB, 'dining')).id
+      // Febrero de 2027 (28 días): el 15 cierra la 1ª quincena y el 16 abre la 2ª.
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining, concept: 'Uno de febrero', occurredOn: '2027-02-01' })).expect(201)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining, concept: 'Quince de febrero', occurredOn: '2027-02-15' })).expect(201)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining, concept: 'Dieciséis de febrero', occurredOn: '2027-02-16' })).expect(201)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining, concept: 'Veintiocho de febrero', occurredOn: '2027-02-28' })).expect(201)
+      await post(userB, '/v1/finance/transactions', newTransaction({ categoryId: diningB, concept: 'De Beto', occurredOn: '2027-02-10' })).expect(201)
+      const card = await post(userA, '/v1/finance/cards', newCard({ name: 'Se queda' })).expect(201)
+      await post(userA, '/v1/finance/memberships', newMembership({ name: 'Se queda también', cardId: card.body.id })).expect(201)
+      const saving = await post(userA, '/v1/finance/savings', { name: 'Meta que se queda', targetCents: 100_000, dueOn: null }).expect(201)
 
-      const cleared = await post(userA, '/v1/finance/clear', { confirm: true }).expect(200)
-      expect(cleared.body.transactions).toBeGreaterThanOrEqual(1)
-      expect(cleared.body.cards).toBeGreaterThanOrEqual(1)
-      expect(cleared.body.memberships).toBeGreaterThanOrEqual(1)
+      // La 1ª quincena de febrero: solo el 1 y el 15.
+      const first = await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-02-1' }).expect(200)
+      expect(first.body).toEqual({ transactions: 2 })
 
-      const mine = await records(userA)
-      expect(mine.transactions).toHaveLength(0)
-      expect(mine.cards).toHaveLength(0)
-      expect(mine.memberships).toHaveLength(0)
-      expect(mine.categories.length).toBeGreaterThan(0)
-      expect((await records(userB)).transactions.some((item) => item.amountCents === 25_000)).toBe(true)
+      const after = await records(userA, '2027-01-01')
+      const concepts = after.transactions.map((item) => (item as unknown as { concept: string }).concept)
+      expect(concepts).toEqual(expect.arrayContaining(['Dieciséis de febrero', 'Veintiocho de febrero']))
+      expect(concepts).not.toContain('Uno de febrero')
+      expect(concepts).not.toContain('Quince de febrero')
 
-      // Todo está en la papelera, no borrado de verdad.
+      // Lo demás de Finanzas sigue ahí: tarjeta, membresía, ahorro y categorías.
+      expect(after.cards.some((item) => item.id === card.body.id)).toBe(true)
+      expect(after.memberships.length).toBeGreaterThan(0)
+      expect(after.savings.some((item) => item.id === saving.body.id)).toBe(true)
+      expect(after.categories.length).toBeGreaterThan(0)
+
+      // No toca a otra persona.
+      expect((await records(userB, '2027-01-01')).transactions.some((item) => (item as unknown as { concept: string }).concept === 'De Beto')).toBe(true)
+
+      // Lo borrado está en la papelera, no borrado de verdad.
       const trash = await get(userA, '/v1/trash').expect(200)
-      expect(JSON.stringify(trash.body)).toContain('De Ana')
+      expect(JSON.stringify(trash.body)).toContain('Uno de febrero')
+
+      // La 2ª quincena llega hasta el último día del mes.
+      const second = await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-02-2' }).expect(200)
+      expect(second.body).toEqual({ transactions: 2 })
 
       // Si ya no queda nada, no pasa nada.
-      const again = await post(userA, '/v1/finance/clear', { confirm: true }).expect(200)
-      expect(again.body).toEqual({ transactions: 0, savings: 0, debts: 0, memberships: 0, cards: 0 })
+      const again = await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-02-2' }).expect(200)
+      expect(again.body).toEqual({ transactions: 0 })
     })
   })
 

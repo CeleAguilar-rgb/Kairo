@@ -19,7 +19,7 @@ import {
   chartAriaLabel,
   chartMax,
   debtSummaryText,
-  monthWord,
+  periodWord,
   netLabel,
   progressRatio,
   savingSummaryText,
@@ -37,9 +37,9 @@ type SummaryViewProps = {
 // La barra de un renglón del presupuesto: tinta, rosada al llegar al 80% y roja al pasarse.
 const BAR_TONE = { none: 'ink', ok: 'ink', warn: 'caution', over: 'danger' } as const
 
-// Resumen (FinResumen.dc.html): las cuatro cifras del mes, la gráfica de 6 meses y un vistazo de presupuesto,
+// Resumen (FinResumen.dc.html): las cuatro cifras de la quincena, la gráfica de 12 quincenas y un vistazo de presupuesto,
 // ahorros, deudas, próximos cobros, últimos movimientos y en qué se fue el dinero. Todo sale de los
-// movimientos del mes que se está viendo.
+// movimientos de la quincena que se está viendo.
 export function SummaryView({ summary, today }: SummaryViewProps) {
   const calm = useCalmEntry()
   const { totals, notes, bars, lookup } = summary
@@ -83,7 +83,7 @@ export function SummaryView({ summary, today }: SummaryViewProps) {
         </div>
         <div className={styles.chart} role="img" aria-label={chartAriaLabel(bars)}>
           {bars.map((bar, index) => (
-            <div key={bar.month} className={styles.column}>
+            <div key={bar.period} className={styles.column}>
               <span className={styles.net}>{netLabel(bar.leftCents)}</span>
               <div className={styles.bars}>
                 <motion.div
@@ -105,13 +105,13 @@ export function SummaryView({ summary, today }: SummaryViewProps) {
             </div>
           ))}
         </div>
-        <span className={styles.hint}>Arriba de cada mes: lo que te quedó.</span>
+        <span className={styles.hint}>Arriba de cada quincena: lo que te quedó.</span>
       </Panel>
 
       <Panel className={styles.s5} aria-labelledby="fin-budget">
         <div className={styles.head}>
           <h2 id="fin-budget" className={styles.title}>
-            Presupuesto del mes
+            Presupuesto de la quincena
           </h2>
           <CardLink href="/finanzas/presupuesto">Ajustar</CardLink>
         </div>
@@ -209,7 +209,7 @@ export function SummaryView({ summary, today }: SummaryViewProps) {
           <CardLink href="/finanzas/movimientos">Ver todos</CardLink>
         </div>
         {summary.moves.length === 0 ? (
-          <p className={styles.empty}>No hay movimientos en {monthWord(summary.month)} todavía.</p>
+          <p className={styles.empty}>No hay movimientos en {periodWord(summary.period)} todavía.</p>
         ) : (
           summary.moves.map((transaction) => <MovementRow key={transaction.id} transaction={transaction} lookup={lookup} today={today} />)
         )}
@@ -220,13 +220,13 @@ export function SummaryView({ summary, today }: SummaryViewProps) {
           ¿En qué se fue?
         </h2>
         {summary.shares.length === 0 ? (
-          <p className={styles.empty}>Todavía no hay gastos en {monthWord(summary.month)}.</p>
+          <p className={styles.empty}>Todavía no hay gastos en {periodWord(summary.period)}.</p>
         ) : (
           <>
             <div
               className={styles.stack}
               role="img"
-              aria-label={`Gastos por categoría de ${monthWord(summary.month)}: ${summary.shares.map((share) => `${share.name} ${share.percent}%`).join(', ')}`}
+              aria-label={`Gastos por categoría de ${periodWord(summary.period)}: ${summary.shares.map((share) => `${share.name} ${share.percent}%`).join(', ')}`}
             >
               {summary.shares.map((share) => (
                 <span key={share.id} className={[styles.segment, styles[`tone_${share.tone}`]].join(' ')} style={{ flex: share.spentCents }} />

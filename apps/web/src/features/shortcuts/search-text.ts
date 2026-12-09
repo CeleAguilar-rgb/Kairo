@@ -1,5 +1,7 @@
 import type { SearchKind } from '@kairo/shared'
 
+import { periodOf } from '@kairo/shared'
+
 import { formatDayMonth } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
@@ -44,7 +46,7 @@ export function hitHref(hit: SearchHit): string {
     case 'goal':
       return '/dia-a-dia/metas'
     case 'transaction':
-      return hit.date ? `/finanzas/movimientos?mes=${hit.date.slice(0, 7)}` : '/finanzas/movimientos'
+      return hit.date ? `/finanzas/movimientos?quincena=${periodOf(hit.date)}` : '/finanzas/movimientos'
     case 'membership':
       return '/finanzas/membresias'
   }

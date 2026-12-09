@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { PageHeading } from '@/components/layout/PageHeading'
 import type { IsoDate } from '@/lib/dates'
 
-import type { MonthKey } from '../types'
+import type { PeriodKey } from '../types'
 
 import { ClearFinanceButton } from './ClearFinanceButton'
 import { FinanceMonthBar } from './FinanceMonthBar'
@@ -12,8 +12,8 @@ import styles from './FinanceHeader.module.css'
 
 type FinanceHeaderProps = {
   today: IsoDate
-  current: MonthKey
-  oldest: MonthKey
+  current: PeriodKey
+  oldest: PeriodKey
 }
 
 // La cabecera común de las cinco partes de Finanzas: el título a mano con su garabato y las pestañas. Vive en el
@@ -28,7 +28,7 @@ export function FinanceHeader({ today, current, oldest }: FinanceHeaderProps) {
         </Suspense>
       </PageHeading>
       <FinanceTabs />
-      <ClearFinanceButton />
+      <ClearFinanceButton today={today} />
     </header>
   )
 }

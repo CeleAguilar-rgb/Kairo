@@ -1,15 +1,15 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { FALLBACK_CATEGORY_KEY, type BudgetAlertsInput, type BudgetLimitInput, type CategoryInput } from '@kairo/shared'
+import { FALLBACK_CATEGORY_KEY, periodOf, periodRange, type BudgetAlertsInput, type BudgetLimitInput, type CategoryInput } from '@kairo/shared'
 import { AccountService } from '../../account/account.service.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { toCategory } from './finance-mappers.js'
 import { encodeFinanceUndo } from './finance-undo.js'
-import { firstOfNextMonth, monthStartOf, roundUpToFiftyPesos, spentPerCategory, todayIn } from './finance-utils.js'
+import { addDays, roundUpToFiftyPesos, spentPerCategory, todayIn } from './finance-utils.js'
 import { SettingsRepository } from './settings.repository.js'
 import { TransactionsRepository } from './transactions.repository.js'
 
-// El límite de una categoría es mensual y vale para todos los meses (`categories.monthly_limit_cents`); lo
-// gastado de cada mes se calcula de los movimientos, y el estado de cada fila (ok / cerca / pasado) lo arma el
+// El límite de una categoría es POR QUINCENA y vale para todas (decisión #68; la columna conserva su nombre
+// `categories.monthly_limit_cents` para no migrar); lo gastado de cada quincena se calcula de los movimientos, y el estado de cada fila (ok / cerca / pasado) lo arma el
 // front con eso.
 @Injectable()
 export class BudgetService {
@@ -20,7 +20,7 @@ export class BudgetService {
     @Inject(AccountService) private readonly accountService: AccountService,
   ) {}
 
-  // Pone, cambia o quita (null) el límite mensual de una categoría de gasto.
+  // Pone, cambia o quita (null) el límite por quincena de una categoría de gasto.
   async setLimit(userId: string, input: BudgetLimitInput) {
     await this.categoriesRepository.ensureDefaults(userId)
     const category = await this.categoriesRepository.findOne(userId, input.categoryId)
@@ -68,17 +68,18 @@ export class BudgetService {
     return { at80: row.budgetAlertAt80, overLimit: row.budgetAlertOver }
   }
 
-  // "Usar lo real": el límite de cada categoría pasa a lo que se gastó este mes (en la zona del perfil),
+  // "Usar lo real": el límite de cada categoría pasa a lo que se gastó en esta quincena (en la zona del perfil),
   // redondeado hacia arriba a $50. Las categorías sin gasto conservan su límite. El token de "Deshacer" guarda
   // los límites de antes. Lo gastado en categorías borradas se cuenta en "Otros", igual que en la pantalla.
   async adoptActual(userId: string) {
     await this.categoriesRepository.ensureDefaults(userId)
     const { profile } = await this.accountService.getMe(userId)
     const today = todayIn(profile.timezone)
+    const range = periodRange(periodOf(today))
 
     const [live, spent] = await Promise.all([
       this.categoriesRepository.findLive(userId),
-      this.transactionsRepository.spentByCategory(userId, monthStartOf(today), firstOfNextMonth(today)),
+      this.transactionsRepository.spentByCategory(userId, range.from, addDays(range.to, 1)),
     ])
 
     const spentBy = spentPerCategory(live, spent, FALLBACK_CATEGORY_KEY)
@@ -92,7 +93,7 @@ export class BudgetService {
     }
 
     if (before.length === 0) {
-      throw new BadRequestException({ code: 'NOTHING_TO_ADOPT', message: 'Todavía no hay gastos este mes para tomar de base.' })
+      throw new BadRequestException({ code: 'NOTHING_TO_ADOPT', message: 'Todavía no hay gastos en esta quincena para tomar de base.' })
     }
     return { undoToken: encodeFinanceUndo({ type: 'limits', before }) }
   }

@@ -10,6 +10,7 @@ import {
   MEMBERSHIP_STATUSES,
   TRANSACTION_KINDS,
 } from './constants'
+import { FINANCE_PERIOD_PATTERN } from './period'
 
 // Un id que llega de la pantalla: siempre un uuid (con la API real toda fila lo tiene) y cada consulta lleva
 // `where: { id, userId }`. Si no lo fuera, llegaría hasta Postgres y fallaría ahí con un 500. Se define aquí y
@@ -211,8 +212,9 @@ export type FinanceRecordsQuery = z.infer<typeof financeRecordsQuerySchema>
 // y lo vuelve a validar (nunca se confía en él).
 export const financeUndoTokenSchema = z.string().min(1).max(4000)
 
-// "Limpiar finanzas" manda todo a la papelera: el cuerpo debe traer `confirm: true` para que una llamada vacía o
-// por error no borre nada.
-export const clearFinanceSchema = z.object({ confirm: z.literal(true) })
+// "Limpiar finanzas" manda a la papelera los MOVIMIENTOS de una quincena (decisión #68): el cuerpo debe traer
+// `confirm: true` y la quincena (`AAAA-MM-1` o `AAAA-MM-2`), para que una llamada vacía o por error no borre nada.
+export const financePeriodSchema = z.string().regex(FINANCE_PERIOD_PATTERN)
+export const clearFinanceSchema = z.object({ confirm: z.literal(true), period: financePeriodSchema })
 
 export type ClearFinanceInput = z.infer<typeof clearFinanceSchema>

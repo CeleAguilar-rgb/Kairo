@@ -2,28 +2,28 @@ import Link from 'next/link'
 
 import { LineIcon } from '@/components/ui/Card'
 
-import { monthTitle } from '../finance-utils'
-import type { MonthKey } from '../types'
+import { periodTitle } from '../finance-utils'
+import type { PeriodKey } from '../types'
 
 import styles from './MonthSwitcher.module.css'
 
 type MonthSwitcherProps = {
-  month: MonthKey
+  period: PeriodKey
   // null = ya no se puede ir más lejos en esa dirección.
   prevHref: string | null
   nextHref: string | null
 }
 
-// Las flechas de mes del Resumen y de Movimientos. Son enlaces (`?mes=…`), no estado: el mes vive en la
+// Las flechas de quincena del Resumen y de Movimientos. Son enlaces (`?quincena=…`), no estado: la quincena vive en la
 // dirección, así que se puede compartir, el botón "atrás" funciona y la página se arma en el servidor.
-export function MonthSwitcher({ month, prevHref, nextHref }: MonthSwitcherProps) {
+export function MonthSwitcher({ period, prevHref, nextHref }: MonthSwitcherProps) {
   return (
     <div className={styles.switcher}>
-      <Arrow href={prevHref} label="Mes anterior" d="M15 6l-6 6 6 6" />
+      <Arrow href={prevHref} label="Quincena anterior" d="M15 6l-6 6 6 6" />
       <span className={styles.label} aria-live="polite">
-        {monthTitle(month)}
+        {periodTitle(period)}
       </span>
-      <Arrow href={nextHref} label="Mes siguiente" d="M9 6l6 6-6 6" />
+      <Arrow href={nextHref} label="Quincena siguiente" d="M9 6l6 6-6 6" />
     </div>
   )
 }

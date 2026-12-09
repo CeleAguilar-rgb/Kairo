@@ -17,7 +17,7 @@ import { EASE_OUT, fadeUp, staggerList } from '@/lib/motion'
 
 import { addCategoryAction, deleteCategoryAction, setBudgetAlertsAction, setBudgetLimitAction, adoptActualBudgetAction } from '../budget-actions'
 import { CATEGORY_ICON_PATH, COLOR_LABEL, FINANCE_ICON } from '../finance-meta'
-import { budgetRatio, budgetRowText, moneyInputText, monthTitle, parseMoneyInput } from '../finance-utils'
+import { budgetRatio, budgetRowText, moneyInputText, parseMoneyInput, periodTitle } from '../finance-utils'
 import { undoFinanceAction } from '../transaction-actions'
 import type { BudgetRow, BudgetView as BudgetData } from '../types'
 
@@ -30,8 +30,8 @@ import styles from './BudgetView.module.css'
 // La barra de cada renglón: tinta, rosada al llegar al 80% y roja al pasarse.
 const BAR_TONE = { none: 'ink', ok: 'ink', warn: 'caution', over: 'danger' } as const
 
-// Presupuesto (FinPresupuesto.dc.html): el límite mensual de cada categoría contra lo que va gastado este mes, "Así
-// vas" en total, los avisos y qué hacer con el mes que viene. Lo gastado sale de los movimientos del mes.
+// Presupuesto (FinPresupuesto.dc.html): el límite por quincena de cada categoría contra lo que va gastado en ella, "Así
+// vas" en total, los avisos y qué hacer con el mes que viene. Lo gastado sale de los movimientos de la quincena.
 export function BudgetView({ view }: { view: BudgetData }) {
   const toast = useToast()
   const calm = useCalmEntry()
@@ -58,13 +58,13 @@ export function BudgetView({ view }: { view: BudgetData }) {
       const result = await adoptActualBudgetAction()
       if (!result.ok) return toast.show({ message: result.message ?? 'No se pudo usar lo real.', icon: 'info' })
       const token = result.undoToken
-      toast.show({ message: 'Los límites ahora son lo que gastaste este mes.', icon: 'check', onUndo: token ? () => void undoFinanceAction(token) : undefined })
+      toast.show({ message: 'Los límites ahora son lo que gastaste en esta quincena.', icon: 'check', onUndo: token ? () => void undoFinanceAction(token) : undefined })
     })
   }
 
   return (
     <>
-      <FinanceToolbar>Presupuesto de {monthTitle(view.month)}</FinanceToolbar>
+      <FinanceToolbar>Presupuesto de la {periodTitle(view.period)}</FinanceToolbar>
 
       <motion.div className={styles.cols} variants={staggerList(0.08, 0.1)} initial={calm ? false : 'hidden'} animate="show">
         <motion.div variants={fadeUp}>
@@ -74,7 +74,7 @@ export function BudgetView({ view }: { view: BudgetData }) {
                 <h2 id="fin-budget" className={styles.title}>
                   Por categoría
                 </h2>
-                <span className={styles.hint}>Escribe cuánto quieres gastar al mes en cada una.</span>
+                <span className={styles.hint}>Escribe cuánto quieres gastar cada quincena en cada una.</span>
               </div>
               <span className={styles.total}>
                 Total: <b>{formatMoney(view.spentCents)}</b> de <b>{formatMoney(view.plannedCents)}</b>
@@ -133,11 +133,11 @@ export function BudgetView({ view }: { view: BudgetData }) {
 
           <Card as="section" className={styles.panel} aria-labelledby="fin-next">
             <h2 id="fin-next" className={styles.title}>
-              Para el próximo mes
+              Para la próxima quincena
             </h2>
-            <span>Usa este presupuesto otra vez o empieza con lo que gastaste de verdad este mes.</span>
+            <span>Usa este presupuesto otra vez o empieza con lo que gastaste de verdad en esta quincena.</span>
             <div className={styles.nextActions}>
-              <Button variant="secondary" onClick={() => toast.show({ message: 'Tu presupuesto ya se repite cada mes.', icon: 'info' })}>
+              <Button variant="secondary" onClick={() => toast.show({ message: 'Tu presupuesto ya se repite cada quincena.', icon: 'info' })}>
                 Repetir
               </Button>
               <Button variant="secondary" onClick={adoptReal} disabled={pending}>
@@ -250,7 +250,7 @@ function CategoryRow({ row, confirming, onAskDelete, onCancel }: CategoryRowProp
         </span>
       ) : null}
       {confirming ? (
-        <ConfirmRow text={`¿Borrar "${category.name}"? Sus gastos de este mes pasan a "Otros".`} confirmLabel="Borrar categoría" disabled={pending} onCancel={onCancel} onConfirm={remove} />
+        <ConfirmRow text={`¿Borrar "${category.name}"? Sus gastos de esta quincena pasan a "Otros".`} confirmLabel="Borrar categoría" disabled={pending} onCancel={onCancel} onConfirm={remove} />
       ) : null}
     </div>
   )

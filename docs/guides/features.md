@@ -46,8 +46,7 @@ Fuente: el documento "Mi tablero · Funcionalidades y base de datos" del usuario
 - Ingresos y gastos con categoría y tarjeta; "te queda" del mes y gráfica de 6 meses. Lo que sobra de un mes pasa al siguiente (decisión #65); si se borra el ingreso, deja de contar.
 - Ahorros con meta y aportes o retiros; deudas con pagos y aviso cuando se liquidan.
 - Membresías con la tarjeta que las paga, cobro mensual o anual y próximos cobros. Borrar una tarjeta pregunta qué hacer con sus membresías.
-- Presupuesto con límite por categoría y aviso al pasarse.
-- **Limpiar finanzas** (botón en el encabezado): manda movimientos, ahorros, deudas, membresías y tarjetas a la papelera, con confirmación. Las categorías y los avisos de presupuesto se quedan.
+- **Todo por quincena** (decisión #68): la 1ª del 1 al 15 y la 2ª del 16 al fin de mes. Resumen, Movimientos y Presupuesto se ven una quincena a la vez (flechas de quincena, hasta unas 11 atrás), la gráfica tiene una barra por quincena y lo que sobra pasa de quincena en quincena.- Presupuesto con límite por categoría **por quincena** y aviso al pasarse.- **Limpiar quincena** (botón en el encabezado de Resumen y Movimientos): manda a la papelera solo los movimientos de la quincena que estás viendo, con confirmación. Ahorros, deudas, membresías, tarjetas y categorías se quedan.
 
 ## Escuela
 

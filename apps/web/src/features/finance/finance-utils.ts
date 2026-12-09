@@ -1,9 +1,9 @@
-import { FALLBACK_CATEGORY_KEY, FINANCE_MONTHS_BACK, nextChargeOn } from '@kairo/shared'
+import { FALLBACK_CATEGORY_KEY, FINANCE_MONTHS_BACK, FINANCE_PERIOD_PATTERN, nextChargeOn, periodOf, periodRange } from '@kairo/shared'
 
-import { addDays, addMonths, dayOfMonth, daysInMonth, formatMonthShort, weekdayOf, type IsoDate } from '@/lib/dates'
+import { addDays, addMonths, dayOfMonth, formatMonthShort, weekdayOf, type IsoDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
-import { CARD_KIND_LABEL, type BudgetRow, type BudgetState, type Category, type CategoryShare, type DebtRecord, type DebtView, type FinanceLookup, type Membership, type MembershipRecord, type MonthBar, type MonthKey, type MonthTotals, type PaymentCard, type SavingGoal, type SavingRecord, type SavingView, type ShareTone, type Transaction } from './types'
+import { CARD_KIND_LABEL, type BudgetRow, type BudgetState, type Category, type CategoryShare, type DebtRecord, type DebtView, type FinanceLookup, type Membership, type MembershipRecord, type MonthTotals, type PaymentCard, type PeriodBar, type PeriodKey, type MonthKey, type SavingGoal, type SavingRecord, type SavingView, type ShareTone, type Transaction } from './types'
 import { DEBT_KIND_LABEL, INCOMING_KINDS, MONTH_NAMES, WEEKDAY_NAMES } from './finance-meta'
 
 // La lógica pura de Finanzas: meses, totales, presupuesto, progreso de ahorros y deudas, cobros de
@@ -59,6 +59,87 @@ export function monthShortLabel(month: MonthKey) {
   return short.charAt(0).toUpperCase() + short.slice(1)
 }
 
+// --- Quincenas (decisión #68) -----------------------------------------------------------------------
+// Finanzas se reparte por quincena: la 1ª del 1 al 15 y la 2ª del 16 al fin de mes. La llave es `AAAA-MM-1` o
+// `AAAA-MM-2` (packages/shared/src/finance/period.ts). Se pueden ver la actual y las 11 anteriores: los 6 meses
+// que la API ya manda.
+
+export { periodOf, periodRange }
+
+export const periodStartOf = (period: PeriodKey): IsoDate => periodRange(period).from
+export const periodEndOf = (period: PeriodKey): IsoDate => periodRange(period).to
+
+const periodMonth = (period: PeriodKey): MonthKey => period.slice(0, 7)
+const periodHalf = (period: PeriodKey) => Number(period.slice(8, 9))
+
+// La quincena de `delta` pasos después (o antes, si es negativo).
+export function shiftPeriod(period: PeriodKey, delta: number): PeriodKey {
+  const index = periodHalf(period) - 1 + delta
+  const monthDelta = Math.floor(index / 2)
+  return `${shiftMonth(periodMonth(period), monthDelta)}-${index - monthDelta * 2 + 1}`
+}
+
+// La quincena más vieja que se puede ver: la 1ª del mes más viejo que se guarda.
+export const oldestPeriod = (today: IsoDate): PeriodKey => `${shiftMonth(monthOf(today), -FINANCE_MONTHS_BACK)}-1`
+
+// La quincena de la dirección (`?quincena=2026-12-2`), recortada a las que se pueden ver. Lo que no sea una
+// quincena, o caiga fuera, es la actual.
+export function clampPeriod(raw: string | undefined, today: IsoDate): PeriodKey {
+  const current = periodOf(today)
+  if (!raw || !FINANCE_PERIOD_PATTERN.test(raw)) return current
+  if (raw > current || raw < oldestPeriod(today)) return current
+  return raw
+}
+
+// Las quincenas de la gráfica, de la más vieja a la actual.
+export function periodWindow(today: IsoDate): PeriodKey[] {
+  const current = periodOf(today)
+  const oldest = oldestPeriod(today)
+  const periods: PeriodKey[] = []
+  for (let period = oldest; period <= current; period = shiftPeriod(period, 1)) periods.push(period)
+  return periods
+}
+
+// Las flechas de una pestaña: la quincena actual no lleva `?quincena=` (así es la dirección de siempre), y null
+// en una flecha es que ya no se puede ir más lejos.
+export function periodHrefs(base: string, period: PeriodKey, current: PeriodKey, oldest: PeriodKey) {
+  const href = (target: PeriodKey) => (target === current ? base : `${base}?quincena=${target}`)
+  return {
+    prevHref: period > oldest ? href(shiftPeriod(period, -1)) : null,
+    nextHref: period < current ? href(shiftPeriod(period, 1)) : null,
+  }
+}
+
+const ORDINAL = ['1ª', '2ª']
+
+// "1ª quincena de diciembre 2026"
+export const periodTitle = (period: PeriodKey) => `${ORDINAL[periodHalf(period) - 1]} quincena de ${monthWord(periodMonth(period))} ${period.slice(0, 4)}`
+
+// "la 1ª quincena de diciembre"
+export const periodWord = (period: PeriodKey) => `la ${ORDINAL[periodHalf(period) - 1]} quincena de ${monthWord(periodMonth(period))}`
+
+// "1–15 dic" para el diálogo de limpiar.
+export function periodDays(period: PeriodKey) {
+  const { from, to } = periodRange(period)
+  return `${dayOfMonth(from)} al ${dayOfMonth(to)} de ${monthWord(periodMonth(period))}`
+}
+
+// "1ª dic" bajo cada barra de la gráfica.
+export const periodShortLabel = (period: PeriodKey) => `${ORDINAL[periodHalf(period) - 1]} ${monthShortLabel(periodMonth(period)).toLowerCase()}`
+
+export function transactionsOfPeriod(transactions: Transaction[], period: PeriodKey): Transaction[] {
+  const { from, to } = periodRange(period)
+  return transactions.filter((item) => item.occurredOn >= from && item.occurredOn <= to)
+}
+
+// Cuántos días van de la quincena y cuántos tiene (para "Van 4 de 15 días").
+export function periodProgress(period: PeriodKey, today: IsoDate) {
+  const { from, to } = periodRange(period)
+  const total = dayOfMonth(to) - dayOfMonth(from) + 1
+  const done = Math.min(total, Math.max(0, dayOfMonth(today) - dayOfMonth(from) + 1))
+  return { done, total, left: total - done }
+}
+
 // --- Dinero que se escribe ---------------------------------------------------------------------------
 
 // "250", "$1,250.50", "1 250" → centavos. null si no es un monto. Las cuentas nunca usan decimales sueltos:
@@ -104,27 +185,27 @@ export function totalsOf(transactions: Transaction[]): MonthTotals {
   return { incomeCents, expenseCents, savedCents, debtPaidCents, carriedCents: 0, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents }
 }
 
-// Lo que pasa a `month` de los meses anteriores (decisión #65): lo que quedaba antes de la ventana más lo que
-// quedó de cada movimiento anterior al día 1 de `month`. Lo borrado ya no viene en `transactions` ni en
-// `openingBalanceCents`, así que deja de contar solo.
-export function carriedInto(month: MonthKey, transactions: Transaction[], openingBalanceCents: number): number {
-  const start = monthStartOf(month)
+// Lo que pasa a `period` de las quincenas anteriores (decisión #65, ahora por quincena #68): lo que quedaba antes
+// de la ventana más lo que quedó de cada movimiento anterior al primer día de `period`. Lo borrado ya no viene en
+// `transactions` ni en `openingBalanceCents`, así que deja de contar solo.
+export function carriedInto(period: PeriodKey, transactions: Transaction[], openingBalanceCents: number): number {
+  const start = periodStartOf(period)
   return openingBalanceCents + totalsOf(transactions.filter((item) => item.occurredOn < start)).leftCents
 }
 
-// Los totales del mes con lo que traías sumado a "Te queda". Ingresos, gastos y lo apartado siguen siendo
-// solo del mes.
-export function totalsWithCarry(month: MonthKey, transactions: Transaction[], openingBalanceCents: number): MonthTotals {
-  const totals = totalsOf(transactionsOfMonth(transactions, month))
-  const carriedCents = carriedInto(month, transactions, openingBalanceCents)
+// Los totales de la quincena con lo que traías sumado a "Te queda". Ingresos, gastos y lo apartado siguen siendo
+// solo de la quincena.
+export function totalsWithCarry(period: PeriodKey, transactions: Transaction[], openingBalanceCents: number): MonthTotals {
+  const totals = totalsOf(transactionsOfPeriod(transactions, period))
+  const carriedCents = carriedInto(period, transactions, openingBalanceCents)
   return { ...totals, carriedCents, leftCents: totals.leftCents + carriedCents }
 }
 
-// La línea bajo "Te queda": "Traes $9,300 de noviembre" o, sin nada de antes, los días que van ("Van 2 días;
-// quedan 29" o "Mes cerrado"). Las dos juntas no caben en la tarjeta.
-export function leftNote(carriedCents: number, month: MonthKey, daysText: string): string {
+// La línea bajo "Te queda": "Traes $9,300 de la 2ª quincena de noviembre" o, sin nada de antes, los días que van
+// ("Van 2 días; quedan 13" o "Quincena cerrada"). Las dos juntas no caben en la tarjeta.
+export function leftNote(carriedCents: number, period: PeriodKey, daysText: string): string {
   if (carriedCents === 0) return daysText
-  return `Traes ${formatMoney(carriedCents)} de ${monthWord(shiftMonth(month, -1))}`
+  return `Traes ${formatMoney(carriedCents)} de ${periodWord(shiftPeriod(period, -1))}`
 }
 
 export const transactionsOfMonth = (transactions: Transaction[], month: MonthKey) => transactions.filter((item) => item.occurredOn.startsWith(month))
@@ -187,10 +268,11 @@ export function budgetTotals(rows: BudgetRow[]) {
   return { spentCents, plannedCents }
 }
 
-// "Van 16 de 31 días · gastaste el 33% de lo planeado"
+// "Van 8 de 15 días · gastaste el 33% de lo planeado"
 export function budgetProgressText(spentCents: number, plannedCents: number, today: IsoDate): string {
   const percent = Math.round((spentCents / Math.max(1, plannedCents)) * 100)
-  return `Van ${dayOfMonth(today)} de ${daysInMonth(today)} días · gastaste el ${percent}% de lo planeado`
+  const { done, total } = periodProgress(periodOf(today), today)
+  return `Van ${done} de ${total} días · gastaste el ${percent}% de lo planeado`
 }
 
 // "¿En qué se fue?": las cuatro categorías que más pesan y, juntas, el resto.
@@ -224,17 +306,17 @@ export function categoryShares(rows: BudgetRow[]): CategoryShare[] {
   return shares
 }
 
-// --- Gráfica de 6 meses ---------------------------------------------------------------------------
+// --- Gráfica de 12 quincenas ----------------------------------------------------------------------
 
-export function monthBars(window: MonthKey[], transactions: Transaction[], selected: MonthKey): MonthBar[] {
-  return window.map((month) => {
-    const totals = totalsOf(transactionsOfMonth(transactions, month))
-    return { month, label: monthShortLabel(month), incomeCents: totals.incomeCents, expenseCents: totals.expenseCents, leftCents: totals.leftCents, selected: month === selected }
+export function periodBars(window: PeriodKey[], transactions: Transaction[], selected: PeriodKey): PeriodBar[] {
+  return window.map((period) => {
+    const totals = totalsOf(transactionsOfPeriod(transactions, period))
+    return { period, label: periodShortLabel(period), incomeCents: totals.incomeCents, expenseCents: totals.expenseCents, leftCents: totals.leftCents, selected: period === selected }
   })
 }
 
 // El tope de la gráfica: el mayor valor, redondeado hacia arriba a múltiplos de $5,000.
-export function chartMax(bars: MonthBar[]): number {
+export function chartMax(bars: PeriodBar[]): number {
   const biggest = Math.max(0, ...bars.flatMap((bar) => [bar.incomeCents, bar.expenseCents]))
   return Math.max(500_000, Math.ceil(biggest / 500_000) * 500_000)
 }
@@ -245,11 +327,11 @@ export function netLabel(cents: number): string {
   return `${cents < 0 ? '−' : '+'}${thousands}k`
 }
 
-export function chartAriaLabel(bars: MonthBar[]): string {
-  const first = monthWord(bars[0].month)
-  const last = monthWord(bars[bars.length - 1].month)
+export function chartAriaLabel(bars: PeriodBar[]): string {
+  const first = periodWord(bars[0].period)
+  const last = periodWord(bars[bars.length - 1].period)
   const always = bars.every((bar) => bar.incomeCents >= bar.expenseCents)
-  return `Ingresos y gastos de ${first} a ${last}; ${always ? 'en todos los meses entró más de lo que salió.' : 'hay meses en que salió más de lo que entró.'}`
+  return `Ingresos y gastos desde ${first} hasta ${last}; ${always ? 'en todas las quincenas entró más de lo que salió.' : 'hay quincenas en que salió más de lo que entró.'}`
 }
 
 // --- Ahorros y deudas -----------------------------------------------------------------------------

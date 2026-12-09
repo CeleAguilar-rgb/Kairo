@@ -179,7 +179,7 @@
 .chart {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-6);
+  gap: var(--space-2);
   height: 180px;
   padding-top: var(--space-4);
 }
@@ -231,6 +231,18 @@
 .month {
   font-size: 13px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Doce quincenas no caben en un teléfono: la gráfica se desliza de lado en vez de apretarlas. */
+@media (max-width: 620px) {
+  .chart {
+    overflow-x: auto;
+  }
+
+  .column {
+    flex: 0 0 44px;
+  }
 }
 
 .monthSelected {

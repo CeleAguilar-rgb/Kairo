@@ -14,7 +14,7 @@ import type { IsoDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 import { EASE_OUT } from '@/lib/motion'
 
-import { groupByDay, inOutTotals, matchesFilter, monthWord, movementTitle, type MovementFilter } from '../finance-utils'
+import { groupByDay, inOutTotals, matchesFilter, movementTitle, periodWord, type MovementFilter } from '../finance-utils'
 import { undoFinanceAction } from '../transaction-actions'
 import type { MovementsView as MovementsData, Transaction } from '../types'
 
@@ -42,7 +42,7 @@ const FILTERS: { value: MovementFilter; label: string }[] = [
 
 type Panel = { id: string | null } | null
 
-// Movimientos (FinMovimientos.dc.html): los del mes por día, con filtro por tipo y lo que entró y salió. Un
+// Movimientos (FinMovimientos.dc.html): los de la quincena por día, con filtro por tipo y lo que entró y salió. Un
 // toque abre el movimiento en un panel para corregirlo o borrarlo; "Movimiento" abre uno nuevo.
 export function MovementsView({ view, today, prevHref, nextHref, openNew }: MovementsViewProps) {
   const toast = useToast()
@@ -68,7 +68,7 @@ export function MovementsView({ view, today, prevHref, nextHref, openNew }: Move
   return (
     <>
       <FinanceToolbar desktopOnly action={<AddButton label="Movimiento" onClick={() => setPanel({ id: null })} />}>
-        <MonthSwitcher month={view.month} prevHref={prevHref} nextHref={nextHref} />
+        <MonthSwitcher period={view.period} prevHref={prevHref} nextHref={nextHref} />
       </FinanceToolbar>
 
       <motion.div initial={calm ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 }}>
@@ -117,7 +117,7 @@ export function MovementsView({ view, today, prevHref, nextHref, openNew }: Move
             </div>
           ))}
 
-          {groups.length === 0 ? <p className={styles.empty}>No hay movimientos de este tipo en {monthWord(view.month)}.</p> : null}
+          {groups.length === 0 ? <p className={styles.empty}>No hay movimientos de este tipo en {periodWord(view.period)}.</p> : null}
         </Card>
       </motion.div>
 
