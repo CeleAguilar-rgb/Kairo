@@ -162,7 +162,7 @@ Formato: `tipo(alcance): descripción`. **Tipo y alcance en inglés** (así los 
 | `perf` | Mejora de rendimiento |
 | `revert` | Deshacer un commit anterior |
 
-**Alcances (scope):** el id del módulo (`home`, `tasks`, `reminders`, `agenda`, `daily`, `finance`, `school`, `projects`, `writings`, `focus`) o el área (`auth`, `ui`, `db`, `web`, `api`, `shared`, `jobs`, `deps`, `history`, `design`).
+**Alcances (scope):** el id del módulo (`home`, `tasks`, `reminders`, `agenda`, `daily`, `finance`, `school`, `projects`, `focus`) o el área (`auth`, `ui`, `db`, `web`, `api`, `shared`, `jobs`, `deps`, `history`, `design`).
 
 Cambio que rompe algo existente: `!` después del alcance (`feat(api)!: renombrar el endpoint de tareas`) y una línea `BREAKING CHANGE:` en el cuerpo.
 

@@ -14,14 +14,6 @@ export const TRASH_KINDS = [
   'goal',
   'journal_entry',
   'meal',
-  'world',
-  'note_template',
-  'character',
-  'world_note',
-  'era',
-  'world_event',
-  'story',
-  'page',
   'transaction',
   'membership',
   'card',
@@ -33,7 +25,7 @@ export type TrashKind = (typeof TRASH_KINDS)[number]
 
 // Los filtros de la pantalla: los cuatro del canvas más "Otros" (Agenda, Recordatorios y Día a día), para que nada
 // borrado quede invisible 30 días.
-export const TRASH_GROUPS = ['project', 'task', 'writing', 'finance', 'other'] as const
+export const TRASH_GROUPS = ['project', 'task', 'finance', 'other'] as const
 export type TrashGroup = (typeof TRASH_GROUPS)[number]
 
 // Cuántos días se queda algo en la papelera antes de que la tarea programada lo borre para siempre.

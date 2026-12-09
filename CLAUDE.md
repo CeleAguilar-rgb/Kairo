@@ -1,8 +1,8 @@
 # Kairo
 
-Dashboard personal para organizar la vida en un solo lugar: tareas, agenda, recordatorios, rutina diaria, finanzas, escuela, proyectos con Scrum, escritos estilo Notion y enfoque (pomodoro). Cada usuario tiene su perfil y elige qué secciones (módulos) activar.
+Dashboard personal para organizar la vida en un solo lugar: tareas, agenda, recordatorios, rutina diaria, finanzas, escuela, proyectos con Scrum y enfoque (pomodoro). Cada usuario tiene su perfil y elige qué secciones (módulos) activar.
 
-La información es **privada y sensible** (finanzas, diario, escritos). La seguridad no es opcional: lee `docs/guides/security.md` antes de tocar auth, endpoints, base de datos o archivos.
+La información es **privada y sensible** (finanzas, diario). La seguridad no es opcional: lee `docs/guides/security.md` antes de tocar auth, endpoints, base de datos o archivos.
 
 ## Antes de hacer cualquier cosa
 
@@ -47,7 +47,7 @@ docs/
 7. **Dinero en enteros (centavos)** con columna de moneda. Nunca `float`.
 8. **Fechas:** momentos en `timestamptz` (UTC), días sueltos en `date`; se muestran en la zona horaria del perfil.
 9. **Nunca guardar números de tarjeta completos**: solo alias y últimos 4 dígitos.
-10. **Contenido de Escritos se guarda como JSON de Tiptap**, nunca como HTML. Prohibido `dangerouslySetInnerHTML`.
+10. **Nunca `dangerouslySetInnerHTML`** ni contenido de usuario como HTML (Escritos, que usaba Tiptap, se quitó: decisión #67).
 11. **Borrar = papelera** (`deleted_at`) salvo la cuenta. Las consultas normales filtran `deleted_at IS NULL`.
 12. **Secretos solo en variables de entorno del servidor.** Nada sensible con prefijo `NEXT_PUBLIC_`.
 13. **Un módulo no importa archivos internos de otro módulo**, solo su API pública. Ver `docs/guides/modules.md`.

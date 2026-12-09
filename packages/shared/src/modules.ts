@@ -10,7 +10,6 @@ export const MODULE_IDS = [
   'finance',
   'school',
   'projects',
-  'writings',
   'focus',
 ] as const
 

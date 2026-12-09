@@ -24,7 +24,6 @@ Cómo usarlo:
 | Agenda y recordatorios | `Agenda`, `EventoNuevo`, `EventoDetalle`, `Recordatorios` |
 | Día a día | `DiaADia`, `RutinaEditar`, `Reporte`, `MenuSemanal`, `Diario`, `Metas` |
 | Finanzas | `FinResumen`, `FinMovimientos`, `FinAhorros`, `Finanzas` (membresías), `FinMembresia`, `FinPresupuesto` |
-| Escritos | `EscritosInicio`, `Escritos`, `Pagina`, `BaseDatos` |
 | Escuela | `Escuela` |
 | Siempre a la mano | `Reproductor` (música y enfoque), `Atajos` (buscar con Ctrl+K, avisos, captura rápida +) |
 | Cuenta | `Entrar`, `Bienvenida`, `Perfil` |

@@ -12,6 +12,8 @@ export const moduleIdEnum = app.enum('module_id', [
   'finance',
   'school',
   'projects',
+  // 'writings' ya no es un módulo, pero Postgres no deja quitar un valor de un enum: se queda en el tipo (migración
+  // 0016 borra las filas que lo usaban) y no existe en MODULE_IDS de @kairo/shared.
   'writings',
   'focus',
 ])

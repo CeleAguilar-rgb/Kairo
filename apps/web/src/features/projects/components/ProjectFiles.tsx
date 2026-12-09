@@ -494,7 +494,7 @@ export function ProjectFiles({ projectId, data, links: initialLinks }: ProjectFi
               <div className={styles.spaceTrack} role="progressbar" aria-label="Espacio usado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentUsed)}>
                 <motion.div className={styles.spaceFill} initial={{ scaleX: 0 }} animate={{ scaleX: Math.max(percentUsed / 100, 0.01) }} transition={SPRING.soft} />
               </div>
-              <span className={styles.hint}>Lo de todos tus proyectos y escritos cuenta aquí.</span>
+              <span className={styles.hint}>Lo de todos tus proyectos cuenta aquí.</span>
             </Card>
           </motion.div>
         </aside>

@@ -1,6 +1,6 @@
 # Seguridad
 
-Kairo guarda finanzas, un diario, escritos y la vida diaria de cada persona. La regla general: **la API es la única puerta a los datos, y cada puerta verifica quién eres y que solo toques lo tuyo**. Las capas de abajo se apoyan entre sí: si una falla, la siguiente cubre.
+Kairo guarda finanzas, un diario y la vida diaria de cada persona. La regla general: **la API es la única puerta a los datos, y cada puerta verifica quién eres y que solo toques lo tuyo**. Las capas de abajo se apoyan entre sí: si una falla, la siguiente cubre.
 
 ## 1. Cuentas: solo por invitación
 
@@ -63,7 +63,6 @@ Otros:
 | Entradas del diario | Cifradas a nivel de aplicación (AES-256-GCM, llave en variable de entorno). |
 | Tokens de integraciones | Cifrados (Supabase Vault o AES-256-GCM). Nunca se envían al front. |
 | Códigos de login | Solo el hash, con expiración. |
-| Escritos | JSON de Tiptap en `jsonb`. Se renderizan con Tiptap; **prohibido** `dangerouslySetInnerHTML`. |
 
 ## 7. Archivos (Storage)
 
@@ -77,7 +76,7 @@ Otros:
 - **API:** CORS que solo acepta el dominio del front; `helmet`; rate limiting con `@nestjs/throttler` (más estricto en login, código y PIN); límite de tamaño de las peticiones.
 - **Web:** Content Security Policy, HSTS, `X-Frame-Options: DENY`.
 - **Errores:** en producción, mensajes genéricos hacia afuera; el detalle solo en logs.
-- **Logs:** nunca incluyen montos, contenido de notas, diario o escritos, contraseñas, códigos ni tokens.
+- **Logs:** nunca incluyen montos, contenido de notas, diario, contraseñas, códigos ni tokens.
 
 ## 9. Borrar
 

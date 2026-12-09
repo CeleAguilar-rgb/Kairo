@@ -2,7 +2,7 @@
 
 > Léelo al empezar cada sesión. Actualízalo al terminar. Máximo ~60 líneas: es un resumen, no un diario. El detalle va en `sessions/`.
 
-**Última actualización:** 2026-11-25 · Escritorio: colores en sus estados y animación, segunda y tercera revisión (menú de arriba, "Esta semana", aro y números, temas como círculos, la píldora del menú) (rama `feat/escritorio-estados-y-animacion`, 9 commits subidos; Celeste la junta). Bitácora para Celeste con antes/después y cómo volver atrás en `docs/escritorio/colores-y-animacion.md`; falta sentir el rebote a mano y que Celeste revise los puntos ⚠. Sigue la versión de teléfono en `movil` (falta el tablero de personajes y probar en un teléfono real), los adornos de temporada y probar los avisos en el navegador
+**Última actualización:** 2026-12-09 · Finanzas tiene "Limpiar finanzas" y Escritos se quitó (falta aplicar la migración `0016`). Antes (2026-12-03) · Recordatorios: avisan solos en desarrollo y la campana se revisa cada minuto; falta encender Supabase Cron. Antes (2026-11-25) · Escritorio: colores en sus estados y animación, segunda y tercera revisión (menú de arriba, "Esta semana", aro y números, temas como círculos, la píldora del menú) (rama `feat/escritorio-estados-y-animacion`, 9 commits subidos; Celeste la junta). Bitácora para Celeste con antes/después y cómo volver atrás en `docs/escritorio/colores-y-animacion.md`; falta sentir el rebote a mano y que Celeste revise los puntos ⚠. Sigue la versión de teléfono en `movil` (falta el tablero de personajes y probar en un teléfono real), los adornos de temporada y probar los avisos en el navegador
 
 ## Fase actual
 
@@ -10,6 +10,8 @@
 
 ## Lo último que se hizo
 
+- **2026-12-09 · Limpiar finanzas y quitar Escritos (en `main`, sin commit).** Botón en el encabezado de Finanzas que manda todo a la papelera (`POST /v1/finance/clear`); Escritos fuera de web, API y shared. Decisión #67. **La migración `0016` (borra las 9 tablas) está escrita pero sin aplicar:** revisarla y correr `db:migrate`. Detalle en `sessions/2026-12-09-limpiar-finanzas-y-quitar-escritos.md`.
+- **2026-12-03 · Recordatorios: que avisen solos (en `main`, sin commit).** No avisaban porque nadie corría la revisión de cada minuto: ahora `pnpm dev` corre también `dev:jobs`, y la campana se revisa cada minuto y muestra un toast con cada aviso nuevo. Decisión #66. `tsc`, `eslint` y los e2e de Recordatorios (11) pasan; **falta verlo en el navegador y encender Supabase Cron para la versión en línea** (pasos en la nota). Detalle en `sessions/2026-12-03-recordatorios-avisan-solos.md`.
 - **2026-12-02 · Finanzas: lo que sobra de un mes pasa al siguiente (en `main`, sin commit).** "Te queda" suma lo que traías de los meses anteriores ("Traes $X de noviembre"); se calcula de los movimientos (la API manda `openingBalanceCents`, sin migración) y lo que está en la papelera no cuenta. Decisión #65. `tsc`, `eslint` y los e2e de Finanzas (48) pasan; **falta verlo en el navegador con tu cuenta y desplegar la API**. Detalle en `sessions/2026-12-02-finanzas-sobrante-entre-meses.md`.
 - **2026-11-25 · Escritorio: estados y animación (rama `feat/escritorio-estados-y-animacion`, que parte de `movil`; un commit por tema, subida a GitHub sin juntar con `main`).**
   - `styles/states.css` arma hover, presionar, foco, elegido y peligro suave para todos los modos y temas.
@@ -53,7 +55,7 @@
 
 **Teléfono (rama `movil`):** todas las pantallas están revisadas y vistas a 375 px en el demo (2026-11-22), incluido el teclado simulado, el scroll por pantalla y el menú de arriba en una fila. Falta el tablero de la base de personajes (la usuaria lo pospuso: está en desarrollo), probar todo en un teléfono real (teclado abierto, modo oscuro, letra grande) y, cuando lo apruebe, pasar `movil` a `main` por Pull Request.
 
-**Probar los avisos en el navegador con tu cuenta:** correr `pnpm jobs:run minute` en `apps/api` (solo crea avisos de tus recordatorios pendientes) y revisar la campana, "Marcar todo como leído" y "Activar" los avisos del navegador. **Después, decidir los adornos de temporada** (`Temporadas.dc.html`, 11 temporadas): es lo único de "lo global" que falta. Con eso la Fase 1b queda completa y lo que sigue es **desplegar** (la API ya está en Vercel; falta desplegar el front y aplicar `src/jobs/cron.sql` en Supabase con la dirección de la API; ver la lista de abajo).
+**Encender Supabase Cron** (pasos en `sessions/2026-12-03-recordatorios-avisan-solos.md`) para que los recordatorios avisen en la versión en línea. **Probar los avisos en el navegador con tu cuenta:** con `pnpm dev` (ya corre la revisión cada minuto) revisar el toast, la campana, "Marcar todo como leído" y "Activar" los avisos del navegador. **Después, decidir los adornos de temporada** (`Temporadas.dc.html`, 11 temporadas): es lo único de "lo global" que falta. Con eso la Fase 1b queda completa y lo que sigue es **desplegar** (la API ya está en Vercel; falta desplegar el front y aplicar `src/jobs/cron.sql` en Supabase con la dirección de la API; ver la lista de abajo).
 
 **Probar Escritos y Enfoque en el navegador con tu cuenta** (qué recorrer está en las notas `sessions/2026-10-25-escritos-backend.md` y `-enfoque-backend.md`). Después, **lo global**: Papelera, Ctrl+K, avisos, captura rápida y tareas programadas.
 

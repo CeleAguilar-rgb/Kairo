@@ -16,13 +16,12 @@ export function parseExpense(text: string): { concept: string; amountCents: numb
 }
 
 // Las fechas que ofrece cada tipo (Atajos.dc.html, `whens`). Un evento y un recordatorio necesitan día; un gasto
-// "en otra fecha" se captura en el formulario completo; una nota no tiene fecha.
+// "en otra fecha" se captura en el formulario completo.
 export const WHENS: Record<CaptureKind, CaptureWhen[]> = {
   task: ['today', 'tomorrow', 'none'],
   event: ['today', 'tomorrow'],
   expense: ['today', 'none'],
   reminder: ['today', 'tomorrow'],
-  note: [],
 }
 
 export function whenLabel(kind: CaptureKind, when: CaptureWhen): string {

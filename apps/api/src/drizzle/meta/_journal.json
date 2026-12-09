@@ -113,6 +113,13 @@
       "when": 1794459483311,
       "tag": "0015_color_themes",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796829043136,
+      "tag": "0016_drop_writings",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,6 @@ import { projectsModule } from '@/features/projects/module'
 import { remindersModule } from '@/features/reminders/module'
 import { schoolModule } from '@/features/school/module'
 import { tasksModule } from '@/features/tasks/module'
-import { writingsModule } from '@/features/writings/module'
 
 export type ModuleManifest = {
   id: ModuleId
@@ -29,7 +28,6 @@ export const modules: ModuleManifest[] = [
   projectsModule,
   agendaModule,
   financeModule,
-  writingsModule,
   dailyModule,
   schoolModule,
   remindersModule,

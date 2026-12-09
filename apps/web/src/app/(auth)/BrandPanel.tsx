@@ -91,7 +91,7 @@ export function BrandPanel() {
           <br />
           un solo tablero.
         </span>
-        <span className={styles.taglineSubtitle}>Tareas, agenda, dinero, rutina y escritos, a tu manera.</span>
+        <span className={styles.taglineSubtitle}>Tareas, agenda, dinero, y rutina, a tu manera.</span>
       </motion.div>
     </motion.aside>
   )

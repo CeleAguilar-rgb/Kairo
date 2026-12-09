@@ -47,16 +47,7 @@ Fuente: el documento "Mi tablero · Funcionalidades y base de datos" del usuario
 - Ahorros con meta y aportes o retiros; deudas con pagos y aviso cuando se liquidan.
 - Membresías con la tarjeta que las paga, cobro mensual o anual y próximos cobros. Borrar una tarjeta pregunta qué hacer con sus membresías.
 - Presupuesto con límite por categoría y aviso al pasarse.
-
-## Escritos
-
-- Estilo de libro: Historias (lomos con capítulos y estado), Notas (tarjetas con imágenes), Personajes y Mundos.
-- Páginas con bloques al estilo Notion (Tiptap): menú "/", encabezados, listas, imagen, galería y portada.
-- Base de datos de personajes en tabla, galería o tablero, con propiedades propias (son los campos de la plantilla Personaje).
-- Palabras escritas en la semana contra una meta.
-- **Mundos** (decisiones #45 a #47): cada mundo tiene un Resumen (sinopsis, tabla "Dónde y cuándo" de cada región en cada era, huecos por llenar, reglas del mundo), Línea del tiempo (eras y eventos con quién y dónde), Regiones (lugares dentro de lugares y mapa), Historias (arcos, capítulos, elenco y material), Personajes y Especies.
-- **Fichas con plantilla editable**: personajes, especies, lugares y secciones extra (Magia, Objetos…, o una propia) siguen una plantilla con campos cortos (texto, vínculo a otra ficha, era, selección, número, fecha) y secciones para rellenar. Cada ficha muestra quién la menciona, se abre en un panel lateral o como página completa con portada y bloques, y puede tener foto.
-- Cada mundo elige qué pestañas van en la barra (el resto, en "Más") y qué contadores se ven en su portada.
+- **Limpiar finanzas** (botón en el encabezado): manda movimientos, ahorros, deudas, membresías y tarjetas a la papelera, con confirmación. Las categorías y los avisos de presupuesto se quedan.
 
 ## Escuela
 
@@ -66,7 +57,7 @@ Fuente: el documento "Mi tablero · Funcionalidades y base de datos" del usuario
 ## Enfoque y atajos
 
 - Reproductor flotante con el pomodoro y la tarea en curso. Cada tramo que termina se guarda: los puntos de hoy ("2 de 4") salen de ahí, se puede enfocar en una tarea real (también desde su detalle o desde un bloque de la rutina) y el Resumen de un proyecto suma los minutos de la semana. La música se quitó del reproductor (decisión #53).
-- **Buscar (Ctrl+K o la lupa):** tareas, proyectos, eventos, recordatorios, metas, movimientos, membresías y escritos; agrupa por sección, se maneja con el teclado y ofrece "Crear tarea" con lo escrito.
+- **Buscar (Ctrl+K o la lupa):** tareas, proyectos, eventos, recordatorios, metas, movimientos y membresías; agrupa por sección, se maneja con el teclado y ofrece "Crear tarea" con lo escrito.
 - **Avisos (la campana):** Hoy / Ayer / Antes, "Marcar todo como leído" y, si la persona lo activa, avisos del navegador (Web Push) aunque Kairo esté cerrado. Llegan por: un recordatorio que toca, un cobro de membresía que es mañana, y el presupuesto al 80 % o al pasarse. Respetan las horas de silencio.
 - **Captura rápida (+):** tarea, evento (todo el día), gasto ("Tacos 250"), recordatorio y nota, sin salir de la pantalla.
 - **Papelera (menú del avatar):** lo borrado de todas las secciones, con filtros, "Restaurar" y "Borrar para siempre"; a los 30 días se borra solo. Borrar un proyecto se lleva sus tareas, eventos, sprints y archivos y vuelve junto.

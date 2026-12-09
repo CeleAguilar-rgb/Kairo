@@ -14,7 +14,6 @@ import { createEventAction } from '@/features/agenda'
 import { useFocus } from '@/features/focus'
 import { quickExpenseAction } from '@/features/finance'
 import { createReminderAction } from '@/features/reminders'
-import { createNoteAction } from '@/features/writings'
 import { EASE_OUT, PRESS, SPRING } from '@/lib/motion'
 import { useNarrowScreen } from '@/lib/use-narrow-screen'
 import { ChipRow } from '@/components/ui/ChipRow'
@@ -43,16 +42,15 @@ type QuickCaptureProps = {
   demo: boolean
 }
 
-// Los cinco tipos de Atajos.dc.html (CT): nombre, ícono, a dónde lleva "Más opciones" y qué pregunta el campo.
+// Los cuatro tipos de Atajos.dc.html (CT): nombre, ícono, a dónde lleva "Más opciones" y qué pregunta el campo.
 const KINDS: { kind: CaptureKind; name: string; icon: string; more: string; label: string }[] = [
   { kind: 'task', name: 'Tarea', icon: 'M4 4h16v16H4zM8.5 12l2.5 2.5 4.5-5', more: '/tareas', label: '¿Qué hay que hacer?' },
   { kind: 'event', name: 'Evento', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', more: '/agenda', label: '¿Qué pasa y dónde?' },
   { kind: 'expense', name: 'Gasto', icon: 'M4 7h16v10H4zM4 11h16', more: '/finanzas/movimientos?nuevo=1', label: '¿En qué y cuánto? Ej. Tacos 250' },
   { kind: 'reminder', name: 'Recordatorio', icon: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9', more: '/recordatorios', label: '¿Qué te recuerdo?' },
-  { kind: 'note', name: 'Nota', icon: 'M6 3h9l4 4v14H6zM14 3v5h5', more: '/escritos/notas', label: 'Escribe tu idea' },
 ]
 
-// El "+" (Atajos.dc.html): crea una tarea, un evento, un gasto, un recordatorio o una nota sin salir de la pantalla,
+// El "+" (Atajos.dc.html): crea una tarea, un evento, un gasto o un recordatorio sin salir de la pantalla,
 // en dos toques. Cada cosa se guarda con la acción pública de su módulo (docs/guides/modules.md); lo que no cabe
 // aquí se termina en "Más opciones".
 export function QuickCapture({ open, onToggle, onClose, timeZone, demo }: QuickCaptureProps) {
@@ -166,7 +164,7 @@ export function QuickCapture({ open, onToggle, onClose, timeZone, demo }: QuickC
       setError(null)
       onClose()
       router.refresh()
-      toast.show({ message: `${current.name} guardad${kind === 'note' || kind === 'task' ? 'a' : 'o'}: ${value}`, icon: 'check' })
+      toast.show({ message: `${current.name} guardad${kind === 'task' ? 'a' : 'o'}: ${value}`, icon: 'check' })
     })
   }
 
@@ -335,11 +333,6 @@ async function saveCapture(kind: CaptureKind, text: string, when: CaptureWhen, t
     return result.ok ? null : (result.message ?? Object.values(result.errors)[0] ?? 'No se pudo guardar el gasto.')
   }
 
-  if (kind === 'reminder') {
-    const result = await createReminderAction({ title: text, ...reminderSlot(when, timeZone), repeat: 'none' })
-    return result.ok ? null : (result.message ?? Object.values(result.errors)[0] ?? 'No se pudo guardar el recordatorio.')
-  }
-
-  const result = await createNoteAction(text)
-  return result.ok ? null : (result.message ?? 'No se pudo guardar la nota.')
+  const result = await createReminderAction({ title: text, ...reminderSlot(when, timeZone), repeat: 'none' })
+  return result.ok ? null : (result.message ?? Object.values(result.errors)[0] ?? 'No se pudo guardar el recordatorio.')
 }

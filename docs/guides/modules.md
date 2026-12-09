@@ -14,7 +14,6 @@ Cada sección de Kairo es un **módulo independiente**. El usuario quiere poder 
 | `finance` | Finanzas | `/finanzas` | Movimientos, ahorros, deudas, tarjetas, membresías, presupuesto |
 | `school` | Escuela | `/escuela` | Periodos, materias, horario, entregas, calificaciones, preparación |
 | `projects` | Proyectos | `/proyectos` | Proyectos, objetivos, enlaces, sprints, archivos |
-| `writings` | Escritos | `/escritos` | Mundos, historias, páginas estilo Notion, personajes |
 | `focus` | Enfoque | (flotante) | Pomodoro; sin música (decisión #53) |
 
 "Trabajo" y "situaciones personales" no son módulos: el trabajo vive como tipo en proyectos y eventos, y lo personal en el diario.

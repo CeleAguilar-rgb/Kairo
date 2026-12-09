@@ -13,7 +13,7 @@ export type SearchHit = {
 }
 
 // Lo que se puede crear con el "+" (Atajos.dc.html).
-export type CaptureKind = 'task' | 'event' | 'expense' | 'reminder' | 'note'
+export type CaptureKind = 'task' | 'event' | 'expense' | 'reminder'
 export type CaptureWhen = 'today' | 'tomorrow' | 'none'
 
 // Un aviso como lo devuelve la API (`GET /notifications`): los crean las tareas programadas (recordatorios que

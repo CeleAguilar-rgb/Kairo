@@ -20,7 +20,6 @@ import { SearchModule } from './modules/search/search.module.js'
 import { SprintsModule } from './modules/sprints/sprints.module.js'
 import { TasksModule } from './modules/tasks/tasks.module.js'
 import { TrashModule } from './modules/trash/trash.module.js'
-import { WritingsModule } from './modules/writings/writings.module.js'
 
 @Module({
   imports: [
@@ -38,7 +37,6 @@ import { WritingsModule } from './modules/writings/writings.module.js'
     DailyModule,
     FinanceModule,
     SchoolModule,
-    WritingsModule,
     FocusModule,
     TrashModule,
     SearchModule,

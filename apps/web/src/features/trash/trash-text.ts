@@ -16,14 +16,6 @@ const KIND_NAME: Record<TrashKind, [string, string]> = {
   goal: ['Meta', 'metas'],
   journal_entry: ['Diario', 'entradas del diario'],
   meal: ['Comida del menú', 'comidas'],
-  world: ['Mundo', 'mundos'],
-  note_template: ['Sección', 'secciones'],
-  character: ['Personaje', 'personajes'],
-  world_note: ['Nota del mundo', 'notas'],
-  era: ['Era', 'eras'],
-  world_event: ['Evento del mundo', 'eventos'],
-  story: ['Historia', 'historias'],
-  page: ['Página', 'páginas'],
   transaction: ['Movimiento', 'movimientos'],
   membership: ['Membresía', 'membresías'],
   card: ['Tarjeta', 'tarjetas'],
@@ -36,20 +28,16 @@ const KIND_NAME: Record<TrashKind, [string, string]> = {
 export const GROUP_LABEL: Record<TrashGroup, string> = {
   project: 'Proyectos',
   task: 'Tareas',
-  writing: 'Escritos',
   finance: 'Finanzas',
   other: 'Otros',
 }
 
 // La letra del cuadrito de la fila: la de su grupo, como en el canvas (P, T, E, F).
-export const GROUP_LETTER: Record<TrashGroup, string> = { project: 'P', task: 'T', writing: 'E', finance: 'F', other: 'O' }
-
-const PAGE_KIND: Record<string, string> = { chapter: 'Capítulo', note: 'Nota', page: 'Página' }
+export const GROUP_LETTER: Record<TrashGroup, string> = { project: 'P', task: 'T', finance: 'F', other: 'O' }
 
 // El nombre que se ve: casi siempre el suyo; el diario se nombra por su día y un gasto lleva su monto.
 export function itemName(item: TrashItem, timeZone: string): string {
   if (item.kind === 'journal_entry') return `Diario del ${formatDay(item.name, timeZone)}`
-  if (item.kind === 'page' && item.detail && PAGE_KIND[item.detail]) return `${PAGE_KIND[item.detail]}: ${item.name || 'Sin título'}`
   const name = item.name || 'Sin título'
   if (item.kind === 'transaction' && item.amountCents !== null) return `${name} · ${formatMoney(item.amountCents)}`
   return name
@@ -75,7 +63,6 @@ function whatItIs(item: TrashItem): string {
   let label = KIND_NAME[item.kind][0]
   if (item.kind === 'project' && item.detail === 'school') label = 'Materia'
   if (item.kind === 'transaction') label = item.detail === 'income' ? 'Ingreso' : 'Gasto'
-  if (item.kind === 'world_note' && item.detail) label = item.detail
   if ((item.kind === 'membership' || item.kind === 'card') && item.detail) label = `${label} · ••${item.detail}`
   const contents = contentsText(item)
   return contents ? `${label} con ${contents}` : label

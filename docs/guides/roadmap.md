@@ -25,7 +25,7 @@ Para cada uno: pantallas tal como están en `docs/design/screens/`, animaciones 
 4. Finanzas
 5. Escuela
 6. Proyectos con Scrum
-7. Escritos
+7. ~~Escritos~~ (quitado, decisión #67)
 8. Enfoque (sin música, decisión #53)
 
 ### Fase 1b: backend y conexión (mismo orden, después)

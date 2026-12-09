@@ -17,7 +17,7 @@ export const DEMO_ME: Me = {
     decorationsOn: true,
     onboardedAt: '2026-10-01T00:00:00.000Z',
   },
-  sections: (['home', 'tasks', 'projects', 'agenda', 'finance', 'writings', 'daily', 'school', 'reminders', 'focus'] as const).map(
+  sections: (['home', 'tasks', 'projects', 'agenda', 'finance', 'daily', 'school', 'reminders', 'focus'] as const).map(
     (section, position) => ({ section, enabled: true, position }),
   ),
 }

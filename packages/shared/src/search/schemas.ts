@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-// Lo que se puede encontrar con Ctrl+K (Atajos.dc.html: "Tareas, proyectos, eventos, metas, movimientos y
-// escritos"), más recordatorios y membresías. Sin zod en la lista, para que el front la use sin cargarlo.
+// Lo que se puede encontrar con Ctrl+K: tareas, proyectos, eventos, metas, movimientos, recordatorios y membresías.
+// Sin zod en la lista, para que el front la use sin cargarlo.
 export const SEARCH_KINDS = [
   'task',
   'project',
@@ -10,11 +10,6 @@ export const SEARCH_KINDS = [
   'goal',
   'transaction',
   'membership',
-  'world',
-  'character',
-  'world_note',
-  'story',
-  'page',
 ] as const
 export type SearchKind = (typeof SEARCH_KINDS)[number]
 

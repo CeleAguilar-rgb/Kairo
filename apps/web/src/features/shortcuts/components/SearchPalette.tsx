@@ -208,7 +208,7 @@ export function SearchPalette({ open, onClose, demo }: SearchPaletteProps) {
                 </div>
               ))}
               {nothing ? <div className={styles.nothing}>Nada con &quot;{trimmed}&quot;. Prueba con otra palabra.</div> : null}
-              {trimmed.length < 2 && !creating ? <div className={styles.nothing}>Tareas, proyectos, eventos, metas, movimientos y escritos.</div> : null}
+              {trimmed.length < 2 && !creating ? <div className={styles.nothing}>Tareas, proyectos, eventos, metas y movimientos.</div> : null}
             </div>
 
             <div className={styles.footer}>
