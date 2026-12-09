@@ -6,6 +6,8 @@ import { BudgetService } from './budget.service.js'
 import { CardsRepository } from './cards.repository.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
+import { FinanceClearController } from './finance-clear.controller.js'
+import { FinanceClearRepository } from './finance-clear.repository.js'
 import { FinanceUndoController } from './finance-undo.controller.js'
 import { FinanceUndoService } from './finance-undo.service.js'
 import { MembershipsController } from './memberships.controller.js'
@@ -38,6 +40,7 @@ import { FinanceSearch } from './finance.search.js'
     MembershipsController,
     BudgetController,
     FinanceUndoController,
+    FinanceClearController,
   ],
   providers: [
     RecordsService,
@@ -46,6 +49,7 @@ import { FinanceSearch } from './finance.search.js'
     MembershipsService,
     BudgetService,
     FinanceUndoService,
+    FinanceClearRepository,
     TransactionsRepository,
     CardsRepository,
     CategoriesRepository,

@@ -210,3 +210,9 @@ export type FinanceRecordsQuery = z.infer<typeof financeRecordsQuerySchema>
 // la pantalla solo lo devuelve. Aquí solo se revisa que sea un texto de tamaño razonable; la API lo decodifica
 // y lo vuelve a validar (nunca se confía en él).
 export const financeUndoTokenSchema = z.string().min(1).max(4000)
+
+// "Limpiar finanzas" manda todo a la papelera: el cuerpo debe traer `confirm: true` para que una llamada vacía o
+// por error no borre nada.
+export const clearFinanceSchema = z.object({ confirm: z.literal(true) })
+
+export type ClearFinanceInput = z.infer<typeof clearFinanceSchema>

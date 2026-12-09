@@ -85,3 +85,18 @@ export async function undoFinanceAction(token: string): Promise<FinanceActionRes
     return apiFailure(error, 'Ya no se puede deshacer.')
   }
 }
+
+// "Limpiar finanzas": manda todo lo de Finanzas (movimientos, ahorros, deudas, membresías y tarjetas) a la
+// papelera. No devuelve un token de Deshacer: se recupera pieza por pieza desde la Papelera. Las categorías y los
+// avisos de presupuesto se quedan.
+export async function clearFinanceAction(): Promise<{ ok: true; total: number } | { ok: false; message: string }> {
+  try {
+    const result = await api.post<Record<'transactions' | 'savings' | 'debts' | 'memberships' | 'cards', number>>('/finance/clear', { confirm: true })
+    refresh()
+    revalidatePath('/papelera')
+    return { ok: true, total: Object.values(result).reduce((sum, count) => sum + count, 0) }
+  } catch (error) {
+    const failed = apiFailure(error, 'No pudimos limpiar Finanzas. Intenta de nuevo.')
+    return { ok: false, message: failed.ok ? 'No pudimos limpiar Finanzas. Intenta de nuevo.' : (failed.message ?? 'No pudimos limpiar Finanzas.') }
+  }
+}

@@ -643,6 +643,40 @@ describe('Finanzas (e2e)', () => {
     })
   })
 
+  describe('"Limpiar finanzas"', () => {
+    it('exige confirmación y no hace nada sin ella', async () => {
+      await post(userB, '/v1/finance/clear', {}).expect(400)
+      await post(userB, '/v1/finance/clear', { confirm: false }).expect(400)
+    })
+
+    it('manda todo lo de la persona a la papelera, deja las categorías y no toca a nadie más', async () => {
+      await post(userB, '/v1/finance/transactions', newTransaction({ categoryId: (await category(userB, 'dining')).id, concept: 'De Beto' })).expect(201)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: (await category(userA, 'dining')).id, concept: 'De Ana' })).expect(201)
+      const card = await post(userA, '/v1/finance/cards', newCard()).expect(201)
+      await post(userA, '/v1/finance/memberships', newMembership({ cardId: card.body.id })).expect(201)
+
+      const cleared = await post(userA, '/v1/finance/clear', { confirm: true }).expect(200)
+      expect(cleared.body.transactions).toBeGreaterThanOrEqual(1)
+      expect(cleared.body.cards).toBeGreaterThanOrEqual(1)
+      expect(cleared.body.memberships).toBeGreaterThanOrEqual(1)
+
+      const mine = await records(userA)
+      expect(mine.transactions).toHaveLength(0)
+      expect(mine.cards).toHaveLength(0)
+      expect(mine.memberships).toHaveLength(0)
+      expect(mine.categories.length).toBeGreaterThan(0)
+      expect((await records(userB)).transactions.some((item) => item.amountCents === 25_000)).toBe(true)
+
+      // Todo está en la papelera, no borrado de verdad.
+      const trash = await get(userA, '/v1/trash').expect(200)
+      expect(JSON.stringify(trash.body)).toContain('De Ana')
+
+      // Si ya no queda nada, no pasa nada.
+      const again = await post(userA, '/v1/finance/clear', { confirm: true }).expect(200)
+      expect(again.body).toEqual({ transactions: 0, savings: 0, debts: 0, memberships: 0, cards: 0 })
+    })
+  })
+
   describe('"Deshacer"', () => {
     it('rechaza un token vacío, uno que no se entiende y uno con ids que no son uuid', async () => {
       await post(userA, '/v1/finance/undo', { token: '' }).expect(400)

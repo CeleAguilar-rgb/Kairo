@@ -5,6 +5,7 @@ import type { IsoDate } from '@/lib/dates'
 
 import type { MonthKey } from '../types'
 
+import { ClearFinanceButton } from './ClearFinanceButton'
 import { FinanceMonthBar } from './FinanceMonthBar'
 import { FinanceTabs } from './FinanceTabs'
 import styles from './FinanceHeader.module.css'
@@ -27,6 +28,7 @@ export function FinanceHeader({ today, current, oldest }: FinanceHeaderProps) {
         </Suspense>
       </PageHeading>
       <FinanceTabs />
+      <ClearFinanceButton />
     </header>
   )
 }
