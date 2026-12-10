@@ -13,6 +13,17 @@ export const projectLinkSchema = z.object({
 
 export type ProjectLinkInput = z.infer<typeof projectLinkSchema>
 
+// Un objetivo dentro del formulario de proyecto. Llega como texto suelto ("Programarlo bien") o como
+// `{ id, text }`; al validar siempre sale como objeto. Con `id`, la API reconoce el objetivo aunque el texto
+// cambie (así editarlo no pierde si estaba cumplido); sin `id`, lo reconoce por su texto, como antes.
+const projectObjectiveText = z.string().trim().min(1, 'Escribe el objetivo o quítalo de la lista.').max(200, 'Cada objetivo puede tener hasta 200 caracteres.')
+
+export const projectObjectiveItemSchema = z
+  .union([projectObjectiveText, z.object({ id: z.uuid().optional(), text: projectObjectiveText })])
+  .transform((item): { id?: string; text: string } => (typeof item === 'string' ? { text: item } : item))
+
+export type ProjectObjectiveItem = z.infer<typeof projectObjectiveItemSchema>
+
 // Formulario de proyecto (ProyectoEditar.dc.html): sirve para crear y para editar. Los días son
 // días sueltos (started_on, goal_on, 'AAAA-MM-DD'). `cover` tiene tres valores con significado distinto:
 // una clave = portada ilustrada, `null` = sin portada y ausente (`undefined`) = "no la toques" (así un
@@ -25,7 +36,7 @@ export const projectSchema = z
     description: z.string().trim().max(500, 'Máximo 500 caracteres.'),
     startedOn: z.iso.date().nullable(),
     goalOn: z.iso.date().nullable(),
-    objectives: z.array(z.string().trim().min(1).max(200, 'Cada objetivo puede tener hasta 200 caracteres.')).max(30),
+    objectives: z.array(projectObjectiveItemSchema).max(30),
     links: z.array(projectLinkSchema).max(30),
     cover: z.enum(PROJECT_COVER_KEYS).nullable().optional(),
   })

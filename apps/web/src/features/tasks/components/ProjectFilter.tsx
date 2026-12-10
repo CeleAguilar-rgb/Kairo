@@ -8,6 +8,9 @@ import { SPRING } from '@/lib/motion'
 
 import styles from './ProjectFilter.module.css'
 
+// El valor del filtro "Sin proyecto" (las tareas que no son de ningún proyecto). No es un uuid, no choca con un id.
+export const NO_PROJECT = 'none'
+
 export type ProjectFilterOption = {
   id: string
   name: string
@@ -116,7 +119,7 @@ export function ProjectFilter({ options, value, onChange }: ProjectFilterProps) 
         aria-label={`Filtrar por proyecto: ${selected?.name}`}
         onClick={() => (open ? close(false) : openMenu())}
       >
-        {selected && selected.id !== 'all' ? <span className={styles.dot} style={{ background: projectTone(selected.id) }} aria-hidden="true" /> : null}
+        {selected && selected.id !== 'all' && selected.id !== NO_PROJECT ? <span className={styles.dot} style={{ background: projectTone(selected.id) }} aria-hidden="true" /> : null}
         <span className={styles.name}>{selected?.name}</span>
         <span className={styles.count}>{selected?.count}</span>
         <svg className={[styles.chevron, open ? styles.chevronOpen : null].filter(Boolean).join(' ')} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -150,7 +153,7 @@ export function ProjectFilter({ options, value, onChange }: ProjectFilterProps) 
                 onPointerEnter={() => setActiveIndex(index)}
                 onClick={() => choose(option.id)}
               >
-                {option.id !== 'all' ? <span className={styles.dot} style={{ background: projectTone(option.id) }} aria-hidden="true" /> : <span className={styles.dotSpace} aria-hidden="true" />}
+                {option.id !== 'all' && option.id !== NO_PROJECT ? <span className={styles.dot} style={{ background: projectTone(option.id) }} aria-hidden="true" /> : <span className={styles.dotSpace} aria-hidden="true" />}
                 <span className={styles.optionName}>{option.name}</span>
                 <span className={styles.count}>{option.count}</span>
               </li>

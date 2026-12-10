@@ -9,10 +9,11 @@ export const PROJECT_STATUSES = ['active', 'paused', 'done', 'archived'] as cons
 export type ProjectKind = (typeof PROJECT_KINDS)[number]
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
 
-// Portadas ilustradas. Las cuatro primeras son las que se eligen en el formulario; las demás
-// son las propias de cada proyecto de ejemplo del canvas (Proyectos.dc.html).
-export const PROJECT_COVER_CHOICES = ['luna', 'tablero', 'olas', 'estrella'] as const
-export const PROJECT_COVER_KEYS = [...PROJECT_COVER_CHOICES, 'dash', 'bot', 'vin', 'pel', 'd67', 'web', 'ing'] as const
+// Portadas ilustradas. Las de PROJECT_COVER_CHOICES se eligen en el formulario; las demás ya no se ofrecen
+// ('olas', 'estrella') o son las propias de cada proyecto de ejemplo del canvas (Proyectos.dc.html), pero siguen
+// siendo válidas porque hay proyectos guardados con ellas.
+export const PROJECT_COVER_CHOICES = ['luna', 'tablero', 'trabajo', 'escuela', 'ideas', 'salud'] as const
+export const PROJECT_COVER_KEYS = [...PROJECT_COVER_CHOICES, 'olas', 'estrella', 'dash', 'bot', 'vin', 'pel', 'd67', 'web', 'ing'] as const
 
 export type ProjectCoverKey = (typeof PROJECT_COVER_KEYS)[number]
 

@@ -29,12 +29,14 @@ import {
 } from '@/lib/dates'
 import { DURATION, EASE_OUT, PRESS, SPRING } from '@/lib/motion'
 
-import { EVENT_KIND_LABEL, type AgendaEvent } from '../types'
+import { EVENT_KIND_LABEL, type AgendaEntry, type AgendaEvent } from '../types'
 
 import styles from './WeekCard.module.css'
 
 type WeekCardProps = {
   events: AgendaEvent[]
+  // Los cobros de membresías de la semana (de Finanzas, ya puestos en su día): salen junto a los eventos.
+  payments?: AgendaEntry[]
   today: IsoDate
   timeZone: string
   hourFormat: '12h' | '24h'
@@ -42,7 +44,7 @@ type WeekCardProps = {
 }
 
 // "Esta semana" de Inicio (Main.dc.html): siete días para elegir y los eventos del elegido.
-export function WeekCard({ events, today, timeZone, hourFormat, weekStart }: WeekCardProps) {
+export function WeekCard({ events, payments = [], today, timeZone, hourFormat, weekStart }: WeekCardProps) {
   const first = startOfWeek(today, weekStart)
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i))
   const [selected, setSelected] = useState<IsoDate>(today)
@@ -93,6 +95,8 @@ export function WeekCard({ events, today, timeZone, hourFormat, weekStart }: Wee
     byDay.set(day, [...(byDay.get(day) ?? []), event])
   }
   const dayEvents = (byDay.get(selected) ?? []).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const paymentDays = new Set(payments.map((payment) => payment.date))
+  const dayPayments = payments.filter((payment) => payment.date === selected)
 
   function pick(day: IsoDate) {
     if (day === selected) return
@@ -120,7 +124,7 @@ export function WeekCard({ events, today, timeZone, hourFormat, weekStart }: Wee
       <ScrollTabs as="div" centerEdges className={styles.days} role="group" aria-label="Días de la semana">
         {days.map((day) => {
           const isSelected = day === selected
-          const hasEvents = (byDay.get(day)?.length ?? 0) > 0
+          const hasEvents = (byDay.get(day)?.length ?? 0) > 0 || paymentDays.has(day)
           return (
             <motion.button
               key={day}
@@ -167,7 +171,7 @@ export function WeekCard({ events, today, timeZone, hourFormat, weekStart }: Wee
               animate="center"
               exit="exit"
             >
-              {dayEvents.length === 0 ? (
+              {dayEvents.length === 0 && dayPayments.length === 0 ? (
                 <div className={styles.empty}>
                   <span className={styles.bob}><Doodle kind="cloud" size={40} /></span>
                   <span>Día libre. Toca otro día o agrega un evento.</span>
@@ -192,6 +196,22 @@ export function WeekCard({ events, today, timeZone, hourFormat, weekStart }: Wee
                   </motion.div>
                 ))
               )}
+              {dayPayments.map((payment) => (
+                <motion.div
+                  key={payment.id}
+                  className={[styles.event, styles.eventPayment].join(' ')}
+                  variants={{ enter: { opacity: 0, y: 6 }, center: { opacity: 1, y: 0 } }}
+                  whileHover={{ x: 4 }}
+                  transition={SPRING.slide}
+                >
+                  <span className={styles.time}>Cobro</span>
+                  <div className={styles.eventText}>
+                    <span className={styles.eventTitle}>{payment.title}</span>
+                    {payment.detail ? <span className={styles.eventMeta}>Membresía, {payment.detail}</span> : <span className={styles.eventMeta}>Membresía</span>}
+                  </div>
+                  <LineIcon d={['M3 7h18v10H3z', 'M3 11h18']} />
+                </motion.div>
+              ))}
             </motion.div>
           </AnimatePresence>
         </div>

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { memo, useState, type ReactNode } from 'react'
 
 import { LineIcon } from '@/components/ui/Card'
-import { WeekCard, type AgendaEvent } from '@/features/agenda'
+import { WeekCard, type AgendaEntry, type AgendaEvent } from '@/features/agenda'
 import {
   GoalsCard,
   MenuCard,
@@ -46,6 +46,8 @@ const Cards = {
 export type HomeData = {
   tasks: Task[] | null
   events: AgendaEvent[] | null
+  // Cobros de membresías de la semana (pueden ir vacíos aunque `events` no).
+  weekPayments: AgendaEntry[]
   routine: RoutineBlockToday[] | null
   goals: Goal[] | null
   meals: MealPlan[] | null
@@ -120,6 +122,7 @@ export function HomeView(props: HomeViewProps) {
         return data.events ? (
           <Cards.agenda
             events={data.events}
+            payments={data.weekPayments}
             today={today}
             timeZone={props.timeZone}
             hourFormat={props.hourFormat}

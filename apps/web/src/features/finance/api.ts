@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { FINANCE_MONTHS_BACK } from '@kairo/shared'
+import { FALLBACK_CATEGORY_KEY, FINANCE_MONTHS_BACK } from '@kairo/shared'
 import { cache } from 'react'
 
 import { api } from '@/lib/api-client'
@@ -58,9 +58,15 @@ import type {
 // movimientos más viejos (ninguna pantalla los usa). `cache` hace que Resumen, Movimientos y el resto compartan
 // UNA sola petición dentro de la misma página.
 const loadRecords = cache(async (from: IsoDate): Promise<FinanceRecords> => {
-  if (DEMO_MODE) return buildFinanceSeed(await getMockContext())
-  return api.get<FinanceRecords>(`/finance/records?from=${from}`)
+  const records = DEMO_MODE ? buildFinanceSeed(await getMockContext()) : await api.get<FinanceRecords>(`/finance/records?from=${from}`)
+  return { ...records, categories: otherFirst(records.categories) }
 })
+
+// "Otros" (la categoría de respaldo) va siempre al inicio de la lista; el resto conserva su orden. Así, al
+// agregar categorías nuevas, "Otros" no queda en medio.
+function otherFirst(categories: FinanceRecords['categories']): FinanceRecords['categories'] {
+  return [...categories.filter((category) => category.key === FALLBACK_CATEGORY_KEY), ...categories.filter((category) => category.key !== FALLBACK_CATEGORY_KEY)]
+}
 
 async function loadFinance(): Promise<{ world: FinanceRecords; ctx: MockContext }> {
   const ctx = await getMockContext()

@@ -231,6 +231,27 @@ describe('Proyectos y Sprints (e2e)', () => {
       await post(userB, `/v1/projects/${project.id}/links`, { title: 'Intruso', url: 'https://example.com' }).expect(404)
     })
 
+    it('al guardar el formulario, un objetivo con su id conserva su fila aunque cambie el texto; un id ajeno no se toca', async () => {
+      const project = await createProject(userA, { objectives: ['Uno', 'Dos'], links: [] })
+      const other = await createProject(userA, { name: 'Otro proyecto', objectives: ['Ajeno'], links: [] })
+      const [uno, dos] = project.objectives
+      await post(userA, `/v1/projects/${project.id}/objectives/${uno!.id}/toggle`).expect(201)
+
+      // "Uno" se renombra y pasa al final; "Dos" va primero; "Ajeno" trae el id de un objetivo de OTRO proyecto.
+      const edited = (
+        await patch(userA, `/v1/projects/${project.id}`, newProject({
+          objectives: [{ id: dos!.id, text: 'Dos' }, { id: uno!.id, text: 'Uno renombrado' }, { id: other.objectives[0]!.id, text: 'Colado' }],
+          links: [],
+        })).expect(200)
+      ).body as ProjectJson
+      expect(edited.objectives.map((item) => item.text)).toEqual(['Dos', 'Uno renombrado', 'Colado'])
+      expect(edited.objectives[1]).toMatchObject({ id: uno!.id, done: true })
+      // El objetivo ajeno no se movió ni se renombró; lo que se coló es una fila nueva.
+      expect(edited.objectives[2]!.id).not.toBe(other.objectives[0]!.id)
+      const untouched = (await get(userA, `/v1/projects/${other.id}`).expect(200)).body as ProjectJson
+      expect(untouched.objectives.map((item) => item.text)).toEqual(['Ajeno'])
+    })
+
     it('marca y desmarca un objetivo, y el de otro proyecto o persona no se toca', async () => {
       const project = await createProject(userA)
       const other = await createProject(userA, { name: 'Otro proyecto' })

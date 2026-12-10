@@ -225,6 +225,32 @@
   flex-shrink: 0;
 }
 
+/* El texto de un objetivo, editable en su lugar: parece texto hasta que se toca. */
+.itemInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  transition:
+    background var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+.itemInput:hover {
+  background: var(--surface-hover);
+}
+
+.itemInput:focus-visible {
+  outline: none;
+  border-color: var(--focus-ring);
+  background: var(--surface);
+}
+
 .itemText {
   flex: 1;
   min-width: 0;

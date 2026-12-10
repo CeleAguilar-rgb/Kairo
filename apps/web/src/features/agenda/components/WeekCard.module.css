@@ -119,6 +119,11 @@
   color: var(--text);
 }
 
+/* El cobro de una membresía: más quieto que un evento (fondo de tarjeta, no del acento) para que no se confunda con uno. */
+.eventPayment {
+  background: var(--surface-raised);
+}
+
 .eventWork {
   background: var(--surface-inverted);
   color: var(--text-on-inverted);

@@ -77,6 +77,63 @@ const ART: Record<ProjectCoverKey, ReactNode> = {
       <circle cx="320" cy="50" r="10" fill={LAVENDER_SOFT} stroke={INK} strokeWidth="4" />
     </>
   ),
+  // Portadas generales, para cualquier proyecto
+  // Trabajo: una laptop y una taza
+  trabajo: (
+    <>
+      <rect width="400" height="200" fill={LAVENDER_SOFT} />
+      <rect x="92" y="46" width="170" height="104" rx="12" fill={PAPER} stroke={INK} strokeWidth="4" />
+      <path d="M70 162h214" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+      <rect x="114" y="68" width="76" height="10" rx="5" fill={SHAPE} />
+      <rect x="114" y="90" width="124" height="10" rx="5" fill={LAVENDER} />
+      <rect x="114" y="112" width="98" height="10" rx="5" fill={LAVENDER} />
+      <path d="M300 118h44v26a18 18 0 0 1-18 18h-8a18 18 0 0 1-18-18z" fill={WARM} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M344 126c18 0 18 24 0 24" fill="none" stroke={INK} strokeWidth="4" />
+      <path d="M312 102c-6-8 5-12 0-22M332 102c-6-8 5-12 0-22" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+    </>
+  ),
+  // Escuela: libros apilados y un lápiz
+  escuela: (
+    <>
+      <rect width="400" height="200" fill={WARM_BG} />
+      <rect x="86" y="132" width="168" height="32" rx="7" fill={SHAPE} />
+      <rect x="100" y="100" width="150" height="32" rx="7" fill={LAVENDER} stroke={INK} strokeWidth="4" />
+      <rect x="82" y="68" width="160" height="32" rx="7" fill={PAPER} stroke={INK} strokeWidth="4" />
+      <path d="M104 84h60" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M292 164V56l18-26 18 26v108z" fill={PAPER} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M292 56h36M292 142h36" stroke={INK} strokeWidth="4" />
+      <path d="M303 40l7-10 7 10z" fill={DARK} />
+    </>
+  ),
+  // Ideas: un foco con destellos, sobre fondo oscuro
+  ideas: (
+    <>
+      <rect width="400" height="200" fill={DARK} />
+      <path d="M200 34c-32 0-54 23-54 52 0 18 9 29 18 39 6 7 8 12 8 19h56c0-7 2-12 8-19 9-10 18-21 18-39 0-29-22-52-54-52z" fill="var(--warm-line)" />
+      <rect x="176" y="150" width="48" height="10" rx="5" fill={CREAM_ON_DARK} />
+      <rect x="182" y="166" width="36" height="10" rx="5" fill={CREAM_ON_DARK} />
+      <path d="M186 96l14 16 14-16M200 112v30" fill="none" stroke={DARK} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M122 84H96M304 84h-26M137 36l-18-16M263 36l18-16" stroke={CREAM_ON_DARK} strokeWidth="5" strokeLinecap="round" />
+      <circle cx="80" cy="150" r="9" fill={LAVENDER} />
+      <circle cx="326" cy="146" r="6" fill={LAVENDER} />
+    </>
+  ),
+  // Salud: un corazón con una línea de pulso
+  salud: (
+    <>
+      <rect width="400" height="200" fill={LAVENDER} />
+      <path
+        d="M200 170c-52-34-82-62-82-96 0-24 18-42 42-42 17 0 32 10 40 25 8-15 23-25 40-25 24 0 42 18 42 42 0 34-30 62-82 96z"
+        fill={PAPER}
+        stroke={INK}
+        strokeWidth="4.5"
+        strokeLinejoin="round"
+      />
+      <path d="M62 100h96l14-26 24 52 18-36 10 10h114" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="66" cy="44" r="13" fill={WARM} stroke={INK} strokeWidth="3.5" />
+      <circle cx="338" cy="158" r="10" fill={LAVENDER_SOFT} stroke={INK} strokeWidth="3.5" />
+    </>
+  ),
   // Dashboard personal: bloques de un tablero y una chispa
   dash: (
     <>

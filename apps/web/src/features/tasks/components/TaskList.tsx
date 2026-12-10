@@ -25,8 +25,6 @@ type TaskListProps = {
   openId: string | null
   recentId: string | null
   quickProjectName: string
-  // false cuando ya se filtró por un proyecto: repetir su chip en cada fila no dice nada.
-  showProject: boolean
   onToggleDone: (task: Task) => void
   onOpen: (task: Task) => void
   onQuickAdd: (title: string) => void
@@ -34,7 +32,7 @@ type TaskListProps = {
 }
 
 // Vista Lista de Tareas.dc.html: captura rápida arriba y grupos por fecha.
-export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjectName, showProject, onToggleDone, onOpen, onQuickAdd, onDelete }: TaskListProps) {
+export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjectName, onToggleDone, onOpen, onQuickAdd, onDelete }: TaskListProps) {
   // Quién está en qué grupo y en qué orden: Motion solo re-mide las filas si esto cambia.
   const listKey = groups.map((group) => `${group.key}:${group.items.map((task) => task.id).join(',')}`).join('|')
 
@@ -104,7 +102,7 @@ export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjec
                       <span className={[styles.title, done ? styles.titleDone : null].filter(Boolean).join(' ')}>{task.title}</span>
                       {/* Los dos huecos se quedan aunque vayan vacíos: la fila es una cuadrícula y así las
                           columnas de prioridad y fecha no se mueven de una fila a otra. */}
-                      <span className={styles.hideSm}>{showProject ? <ProjectChip project={task.project} /> : null}</span>
+                      <span className={styles.hideSm}><ProjectChip project={task.project} /></span>
                       <span className={[styles.subs, styles.hideSm].join(' ')}>
                         <SubtaskCount done={task.subtasks.filter((s) => s.done).length} total={task.subtasks.length} />
                       </span>

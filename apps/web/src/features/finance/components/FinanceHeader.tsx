@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 
 import { PageHeading } from '@/components/layout/PageHeading'
+import responsive from '@/components/ui/responsive.module.css'
 import type { IsoDate } from '@/lib/dates'
 
 import type { PeriodKey } from '../types'
@@ -28,7 +29,10 @@ export function FinanceHeader({ today, current, oldest }: FinanceHeaderProps) {
         </Suspense>
       </PageHeading>
       <FinanceTabs />
-      <ClearFinanceButton today={today} />
+      {/* Escritorio: el botón vive en la barra de Movimientos, junto a "Movimiento". Teléfono: esa barra no se ve. */}
+      <div className={[responsive.phoneOnly, styles.phoneClear].join(' ')}>
+        <ClearFinanceButton today={today} />
+      </div>
     </header>
   )
 }

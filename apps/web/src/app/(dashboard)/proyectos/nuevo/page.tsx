@@ -24,7 +24,7 @@ export default async function NewProjectPage() {
     goalOn: null,
     objectives: [],
     links: [],
-    cover: 'olas',
+    cover: 'tablero',
   }
 
   return (

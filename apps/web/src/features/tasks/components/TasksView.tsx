@@ -25,7 +25,7 @@ import { STATUS_LABEL, type Task, type TaskStatus } from '../types'
 import { TaskBoard } from './TaskBoard'
 import { TaskDeleteDialog } from './TaskDeleteDialog'
 import { TaskDetailDrawer } from './TaskDetailDrawer'
-import { ProjectFilter } from './ProjectFilter'
+import { NO_PROJECT, ProjectFilter } from './ProjectFilter'
 import { TaskList } from './TaskList'
 import styles from './TasksView.module.css'
 
@@ -89,7 +89,9 @@ export function TasksView({
     () =>
       projectFilter === 'all'
         ? tasks
-        : tasks.filter((t) => t.project?.id === projectFilter),
+        : projectFilter === NO_PROJECT
+          ? tasks.filter((t) => !t.project)
+          : tasks.filter((t) => t.project?.id === projectFilter),
     [tasks, projectFilter],
   )
   const groups = useMemo(
@@ -259,7 +261,7 @@ export function TasksView({
   }
 
   const pendingIn = (projectId: string) =>
-    tasks.filter((t) => t.project?.id === projectId && t.status !== 'done')
+    tasks.filter((t) => (projectId === NO_PROJECT ? !t.project : t.project?.id === projectId) && t.status !== 'done')
       .length
 
   return (
@@ -387,6 +389,7 @@ export function TasksView({
                   mode="single"
                   options={[
                     { value: 'all', label: 'Todos los proyectos', count: pendingTotal },
+                    { value: NO_PROJECT, label: 'Sin proyecto', count: pendingIn(NO_PROJECT) },
                     ...projects.map((project) => ({
                       value: project.id,
                       label: project.name,
@@ -427,7 +430,7 @@ export function TasksView({
         <ProjectFilter
           value={projectFilter}
           onChange={setProjectFilter}
-          options={[{ id: 'all', name: 'Todos los proyectos', count: pendingTotal }, ...projects.map((project) => ({ id: project.id, name: project.name, count: pendingIn(project.id) }))]}
+          options={[{ id: 'all', name: 'Todos los proyectos', count: pendingTotal }, { id: NO_PROJECT, name: 'Sin proyecto', count: pendingIn(NO_PROJECT) }, ...projects.map((project) => ({ id: project.id, name: project.name, count: pendingIn(project.id) }))]}
         />
       </div>
 
@@ -450,7 +453,6 @@ export function TasksView({
               openId={openId}
               recentId={recentId}
               quickProjectName={activeProject?.name ?? 'Sin proyecto'}
-              showProject={projectFilter === 'all'}
               onToggleDone={toggleDone}
               onOpen={(task) => setOpenId(task.id)}
               onQuickAdd={handleQuickAdd}
@@ -461,7 +463,6 @@ export function TasksView({
               tasks={filtered}
               today={today}
               weekEnd={weekEnd}
-              showProject={projectFilter === 'all'}
               onOpen={(task) => setOpenId(task.id)}
               onMove={setStatus}
               onDelete={setDeletingTask}

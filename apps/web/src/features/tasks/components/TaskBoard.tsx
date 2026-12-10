@@ -18,8 +18,6 @@ type TaskBoardProps = {
   tasks: Task[]
   today: IsoDate
   weekEnd: IsoDate
-  // false cuando ya se filtró por un proyecto: repetir su chip en cada tarjeta no dice nada.
-  showProject: boolean
   onOpen: (task: Task) => void
   onMove: (task: Task, status: TaskStatus) => void
   onDelete: (task: Task) => void
@@ -55,7 +53,6 @@ export function TaskBoard({
   tasks,
   today,
   weekEnd,
-  showProject,
   onOpen,
   onMove,
   onDelete,
@@ -200,7 +197,7 @@ export function TaskBoard({
                       }}
                     >
                       <div className={styles.cardTop}>
-                        {showProject ? <ProjectChip project={task.project} /> : <span />}
+                        <ProjectChip project={task.project} />
                         <div className={styles.cardTopActions}>
                           <button
                             type="button"

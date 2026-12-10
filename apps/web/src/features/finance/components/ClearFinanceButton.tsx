@@ -47,9 +47,8 @@ export function ClearFinanceButton({ today }: { today: IsoDate }) {
 
   return (
     <>
-      <Button variant="ghost" onClick={() => setOpen(true)}>
-        <LineIcon d={FINANCE_ICON.trash} size={14} strokeWidth={2.2} />
-        Limpiar quincena
+      <Button variant="danger" iconOnly aria-label="Limpiar quincena" title="Limpiar quincena" onClick={() => setOpen(true)}>
+        <LineIcon d={FINANCE_ICON.trash} size={18} strokeWidth={2.2} />
       </Button>
       <Modal
         open={open}

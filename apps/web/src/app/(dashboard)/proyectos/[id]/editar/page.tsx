@@ -25,7 +25,8 @@ export default async function EditProjectPage({ params }: EditProjectPageProps) 
     description: project.description ?? '',
     startedOn: project.startedOn,
     goalOn: project.goalOn,
-    objectives: project.objectives.map((objective) => objective.text),
+    // Con su id: así cambiar el texto en el formulario no vuelve "nuevo" al objetivo ni le quita lo cumplido.
+    objectives: project.objectives.map((objective) => ({ id: objective.id, text: objective.text })),
     links: project.links.map((link) => ({ title: link.title, url: link.url })),
     cover: coverKeyOf(project.coverPath),
   }

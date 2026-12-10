@@ -62,6 +62,15 @@ export async function listWeekEvents(): Promise<AgendaEvent[]> {
   return events.sort((a, b) => a.startsAt.localeCompare(b.startsAt))
 }
 
+// Los cobros de membresías de la semana de hoy, para "Esta semana" de Inicio: los mismos que muestra la Agenda
+// (paymentEntries), con su día de cobro, también los que ya pasaron esta semana. La ventana va de un día antes del
+// lunes al domingo para cubrir las semanas que empiezan en domingo; la tarjeta solo pinta los días de su semana.
+export async function listWeekPayments(): Promise<AgendaEntry[]> {
+  const ctx = await getMockContext()
+  const monday = startOfWeek(ctx.today, 'monday')
+  return paymentEntries(await listUpcomingPayments(), addDays(monday, -1), addDays(monday, 6))
+}
+
 function toEvent(record: EventRecord, date: IsoDate, timeZone: string): AgendaEvent {
   const startsAt = zonedToUtc(date, minutesToWallTime(record.startMin ?? 0), timeZone)
   const endsAt = zonedToUtc(date, minutesToWallTime(Math.min(record.endMin ?? 24 * 60 - 1, 24 * 60 - 1)), timeZone)

@@ -12,4 +12,10 @@
   .hero > :first-child {
     flex-basis: 100%;
   }
+
+  /* "Limpiar quincena" en el teléfono: centrado, en su propio renglón bajo las pestañas. */
+  .phoneClear {
+    flex-basis: 100%;
+    text-align: center;
+  }
 }

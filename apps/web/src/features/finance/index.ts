@@ -1,6 +1,7 @@
 // API pública del módulo (docs/guides/modules.md). Datos: ./api (solo servidor).
 export { PaymentsCard } from './components/PaymentsCard'
 export { FinanceHeader } from './components/FinanceHeader'
+export { ClearFinanceButton } from './components/ClearFinanceButton'
 export { FinanceToolbar } from './components/FinanceToolbar'
 export { MonthSwitcher } from './components/MonthSwitcher'
 export { SummaryView } from './components/SummaryView'

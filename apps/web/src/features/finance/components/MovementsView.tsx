@@ -18,6 +18,7 @@ import { groupByDay, inOutTotals, matchesFilter, movementTitle, periodWord, type
 import { undoFinanceAction } from '../transaction-actions'
 import type { MovementsView as MovementsData, Transaction } from '../types'
 
+import { ClearFinanceButton } from './ClearFinanceButton'
 import { FinanceToolbar } from './FinanceToolbar'
 import { MonthSwitcher } from './MonthSwitcher'
 import { MovementDrawer } from './MovementDrawer'
@@ -67,7 +68,15 @@ export function MovementsView({ view, today, prevHref, nextHref, openNew }: Move
 
   return (
     <>
-      <FinanceToolbar desktopOnly action={<AddButton label="Movimiento" onClick={() => setPanel({ id: null })} />}>
+      <FinanceToolbar
+        desktopOnly
+        action={
+          <>
+            <ClearFinanceButton today={today} />
+            <AddButton label="Movimiento" onClick={() => setPanel({ id: null })} />
+          </>
+        }
+      >
         <MonthSwitcher period={view.period} prevHref={prevHref} nextHref={nextHref} />
       </FinanceToolbar>
 

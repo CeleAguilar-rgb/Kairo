@@ -65,6 +65,10 @@ const COVER_LABEL: Record<string, string> = {
   tablero: 'Tablero',
   olas: 'Olas',
   estrella: 'Estrella',
+  trabajo: 'Trabajo',
+  escuela: 'Escuela',
+  ideas: 'Ideas',
+  salud: 'Salud',
 }
 
 // Cada tarjeta entra un poco después de la anterior, de arriba hacia abajo.
@@ -127,9 +131,13 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
       toast.show({ message: 'Un proyecto puede tener hasta 30 objetivos.', icon: 'info' })
       return
     }
-    setObjectives((list) => [...list, text.slice(0, 200)])
+    setObjectives((list) => [...list, { text: text.slice(0, 200) }])
     setNewObjective('')
   }
+
+  // Cambiar el texto de un objetivo que ya está en la lista (conserva su `id`, si lo tiene).
+  const renameObjective = (index: number, text: string) =>
+    setObjectives((list) => list.map((objective, position) => (position === index ? { ...objective, text } : objective)))
 
   const handleObjectiveKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
@@ -346,10 +354,19 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
             </div>
             {objectives.length > 0 ? (
               <ul className={styles.items}>
-                {objectives.map((text, index) => (
-                  <li key={`${index}-${text}`} className={styles.item}>
+                {objectives.map(({ id, text }, index) => (
+                  <li key={id ?? `new-${index}`} className={styles.item}>
                     <span className={styles.itemDot} aria-hidden="true" />
-                    <span className={styles.itemText}>{text}</span>
+                    <input
+                      className={styles.itemInput}
+                      value={text}
+                      maxLength={200}
+                      aria-label={`Objetivo ${index + 1}`}
+                      onChange={(event) => renameObjective(index, event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') event.preventDefault()
+                      }}
+                    />
                     <button
                       type="button"
                       className={styles.removeButton}
@@ -366,6 +383,7 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
               <Input
                 id="project-objective"
                 label="Nuevo objetivo"
+                error={Object.entries(errors).find(([key]) => key.startsWith('objectives'))?.[1]}
                 value={newObjective}
                 maxLength={200}
                 placeholder="Escribe un objetivo y presiona Agregar"

@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { ModuleId } from '@kairo/shared'
 
-import { listWeekEvents } from '@/features/agenda/api'
+import { listWeekEvents, listWeekPayments } from '@/features/agenda/api'
 import { getMealsToday, getRoutineToday, listGoals } from '@/features/daily/api'
 import { listUpcomingPayments } from '@/features/finance/api'
 import { listActiveProjects } from '@/features/projects/api'
@@ -18,9 +18,11 @@ export async function getHomeData(enabled: ModuleId[]): Promise<HomeData> {
   const on = (id: ModuleId) => enabled.includes(id)
   const safe = <T,>(active: boolean, load: () => Promise<T>) => (active ? load().catch(() => null) : Promise.resolve(null))
 
-  const [tasks, events, routine, goals, meals, payments, projects, reminders] = await Promise.all([
+  const [tasks, events, weekPayments, routine, goals, meals, payments, projects, reminders] = await Promise.all([
     safe(on('tasks'), getTodayTasks),
     safe(on('agenda'), listWeekEvents),
+    // Los cobros de la semana solo salen si Finanzas también está prendido; si falla, la tarjeta sigue con sus eventos.
+    on('agenda') && on('finance') ? listWeekPayments().catch(() => []) : Promise.resolve([]),
     safe(on('daily'), getRoutineToday),
     safe(on('daily'), listGoals),
     safe(on('daily'), getMealsToday),
@@ -30,5 +32,5 @@ export async function getHomeData(enabled: ModuleId[]): Promise<HomeData> {
     safe(true, listUpcomingReminders),
   ])
 
-  return { tasks, events, routine, goals, meals, payments, projects, reminders }
+  return { tasks, events, weekPayments, routine, goals, meals, payments, projects, reminders }
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { AddButton } from '@/components/ui/AddButton'
-import { FinanceToolbar, MonthSwitcher, SummaryView } from '@/features/finance'
+import { ClearFinanceButton, FinanceToolbar, MonthSwitcher, SummaryView } from '@/features/finance'
 import { getFinancePeriod, getFinanceSummary } from '@/features/finance/api'
 import { periodHrefs } from '@/features/finance/finance-utils'
 import { getMe } from '@/lib/account/api'
@@ -25,7 +25,15 @@ export default async function FinanceSummaryPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <FinanceToolbar desktopOnly action={<AddButton href="/finanzas/movimientos?nuevo=1" label="Movimiento" />}>
+      <FinanceToolbar
+        desktopOnly
+        action={
+          <>
+            <ClearFinanceButton today={today} />
+            <AddButton href="/finanzas/movimientos?nuevo=1" label="Movimiento" />
+          </>
+        }
+      >
         <MonthSwitcher period={period} prevHref={prevHref} nextHref={nextHref} />
       </FinanceToolbar>
 

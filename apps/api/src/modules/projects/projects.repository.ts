@@ -17,6 +17,8 @@ export type ProjectFields = {
 }
 
 type LinkFields = { title: string; url: string }
+// Un objetivo del formulario: con `id` si ya existía (así cambiar su texto no lo vuelve uno nuevo).
+type ObjectiveFields = { id?: string; text: string }
 
 @Injectable()
 export class ProjectsRepository {
@@ -65,12 +67,12 @@ export class ProjectsRepository {
   }
 
   // El proyecto con sus objetivos y enlaces, juntos o ninguno.
-  createWithLists(userId: string, fields: ProjectFields, objectives: string[], links: LinkFields[]) {
+  createWithLists(userId: string, fields: ProjectFields, objectives: ObjectiveFields[], links: LinkFields[]) {
     return this.db.transaction(async (tx) => {
       const [project] = await tx.insert(projects).values({ userId, ...fields }).returning()
       if (!project) throw new Error('No se pudo crear el proyecto.')
       if (objectives.length > 0) {
-        await tx.insert(projectObjectives).values(objectives.map((text, position) => ({ userId, projectId: project.id, text, position })))
+        await tx.insert(projectObjectives).values(objectives.map(({ text }, position) => ({ userId, projectId: project.id, text, position })))
       }
       if (links.length > 0) {
         await tx.insert(projectLinks).values(links.map((link, position) => ({ userId, projectId: project.id, ...link, position })))
@@ -105,7 +107,7 @@ export class ProjectsRepository {
   // Editar el formulario reemplaza las dos listas (regla 11: lo que se quita va a la papelera, no se borra de
   // verdad). Los objetivos que conservan su texto conservan su fila, y con ella si estaban cumplidos; lo mismo
   // con un enlace de mismo nombre y dirección. Todo en una transacción: no puede quedar un proyecto a medias.
-  updateWithLists(userId: string, id: string, fields: ProjectFields, objectives: string[], links: LinkFields[]) {
+  updateWithLists(userId: string, id: string, fields: ProjectFields, objectives: ObjectiveFields[], links: LinkFields[]) {
     return this.db.transaction(async (tx) => {
       const [project] = await tx
         .update(projects)
@@ -115,22 +117,36 @@ export class ProjectsRepository {
       if (!project) return undefined
       const now = new Date()
 
-      // Objetivos: cada texto nuevo reutiliza una fila viva con el mismo texto (en orden); lo demás se inserta.
+      // Objetivos: primero se reconoce cada uno por su `id` (si la persona le cambió el texto, la fila es la misma y
+      // conserva si estaba cumplido); los que no traen `id` reutilizan una fila viva con el mismo texto (en orden);
+      // lo demás se inserta. El `id` solo vale si es de una fila viva de ESTE proyecto y de esta persona.
       const currentObjectives = await tx
         .select()
         .from(projectObjectives)
         .where(and(eq(projectObjectives.projectId, id), eq(projectObjectives.userId, userId), isNull(projectObjectives.deletedAt)))
         .orderBy(asc(projectObjectives.position), asc(projectObjectives.createdAt))
+      const byId = new Map(currentObjectives.map((row) => [row.id, row]))
+      const claimed = new Map<number, (typeof currentObjectives)[number]>()
+      for (const [position, item] of objectives.entries()) {
+        const row = item.id ? byId.get(item.id) : undefined
+        if (row) {
+          claimed.set(position, row)
+          byId.delete(row.id)
+        }
+      }
       const unusedObjectives = new Map<string, typeof currentObjectives>()
-      for (const row of currentObjectives) unusedObjectives.set(row.text, [...(unusedObjectives.get(row.text) ?? []), row])
-      for (const [position, text] of objectives.entries()) {
-        const reused = unusedObjectives.get(text)?.shift()
+      for (const row of byId.values()) unusedObjectives.set(row.text, [...(unusedObjectives.get(row.text) ?? []), row])
+      for (const [position, item] of objectives.entries()) {
+        const reused = claimed.get(position) ?? unusedObjectives.get(item.text)?.shift()
         if (reused) {
-          if (reused.position !== position) {
-            await tx.update(projectObjectives).set({ position, updatedAt: now }).where(and(eq(projectObjectives.id, reused.id), eq(projectObjectives.userId, userId)))
+          if (reused.position !== position || reused.text !== item.text) {
+            await tx
+              .update(projectObjectives)
+              .set({ position, text: item.text, updatedAt: now })
+              .where(and(eq(projectObjectives.id, reused.id), eq(projectObjectives.userId, userId)))
           }
         } else {
-          await tx.insert(projectObjectives).values({ userId, projectId: id, text, position })
+          await tx.insert(projectObjectives).values({ userId, projectId: id, text: item.text, position })
         }
       }
       const removedObjectives = [...unusedObjectives.values()].flat().map((row) => row.id)
