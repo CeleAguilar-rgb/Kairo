@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const tokenHash = searchParams.get('token_hash')
   const type = searchParams.get('type') as ConfirmLinkType | null
-  const next = searchParams.get('next') ?? '/'
+  // Solo rutas de Kairo: con "@otro.sitio" o "//otro.sitio" el redirect saldría de aquí.
+  const wanted = searchParams.get('next') ?? '/'
+  const next = /^\/(?![\/\\])/.test(wanted) || wanted === '/' ? wanted : '/'
 
   if (tokenHash && type) {
     const supabase = await createClient()
