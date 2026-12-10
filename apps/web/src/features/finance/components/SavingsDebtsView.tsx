@@ -23,6 +23,7 @@ import type { DebtView, SavingView, SavingsDebtsView as SavingsDebtsData } from 
 
 import { ConfirmRow } from './ConfirmRow'
 import { FinanceToolbar } from './FinanceToolbar'
+import { CardCreditModal, type CardCreditTarget } from './CardCreditModal'
 import { SavingDebtDrawer, type MoneyPanel } from './SavingDebtDrawer'
 import styles from './SavingsDebtsView.module.css'
 
@@ -31,11 +32,17 @@ import styles from './SavingsDebtsView.module.css'
 export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
   const calm = useCalmEntry()
   const [drawer, setDrawer] = useState<MoneyPanel | null>(null)
+  const [credit, setCredit] = useState<CardCreditTarget | null>(null)
+  // La deuda de una tarjeta se cambia con su propio formulario.
+  const editDebt = (debt: DebtView) =>
+    debt.cardId
+      ? setCredit({ cardId: debt.cardId, name: debt.name, owedCents: Math.max(0, debt.leftCents), monthlyPaymentCents: debt.monthlyPaymentCents })
+      : setDrawer({ kind: 'debt', debt })
   // Lo que se está por borrar (la pregunta sale dentro de su tarjeta).
   const [confirming, setConfirming] = useState<string | null>(null)
 
-  const openDebts = view.debts.filter((debt) => debt.leftCents > 0)
-  const paidDebts = view.debts.filter((debt) => debt.leftCents <= 0)
+  const openDebts = view.debts.filter((debt) => debt.leftCents > 0 || debt.cardId)
+  const paidDebts = view.debts.filter((debt) => debt.leftCents <= 0 && !debt.cardId)
 
   return (
     <>
@@ -84,14 +91,14 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
 
             {view.debts.length === 0 ? <p className={styles.empty}>Sin deudas. Si algún día debes algo, anótalo aquí y llévale la cuenta.</p> : null}
             {openDebts.map((debt) => (
-              <DebtCard key={debt.id} debt={debt} onEdit={() => setDrawer({ kind: 'debt', debt })} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
+              <DebtCard key={debt.id} debt={debt} onEdit={() => editDebt(debt)} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
             ))}
 
             {paidDebts.length > 0 ? (
               <>
                 <h3 className={styles.subtitle}>Pagadas</h3>
                 {paidDebts.map((debt) => (
-                  <DebtCard key={debt.id} debt={debt} onEdit={() => setDrawer({ kind: 'debt', debt })} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
+                  <DebtCard key={debt.id} debt={debt} onEdit={() => editDebt(debt)} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
                 ))}
               </>
             ) : null}
@@ -99,6 +106,7 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
         </motion.div>
       </motion.div>
 
+      <CardCreditModal target={credit} onClose={() => setCredit(null)} />
       <SavingDebtDrawer panel={drawer} onClose={() => setDrawer(null)} />
     </>
   )
@@ -222,6 +230,7 @@ function DebtCard({ debt, confirming, onEdit, onAskDelete, onCancel }: CardActio
   const field = useMoneyField()
   const ratio = progressRatio(debt.paidCents, debt.totalCents)
   const closed = debt.leftCents <= 0
+  const isCard = Boolean(debt.cardId)
 
   function pay() {
     const parsed = moneyAmountSchema.safeParse({ amountCents: parseMoneyInput(field.text) })
@@ -280,7 +289,7 @@ function DebtCard({ debt, confirming, onEdit, onAskDelete, onCancel }: CardActio
       {closed ? (
         <div className={styles.done}>
           <Doodle kind="star" size={22} strokeWidth={2.2} />
-          <span>¡Deuda liquidada!{debt.paidOffOn ? ` Fue el ${formatDayMonth(debt.paidOffOn)}.` : ''}</span>
+          <span>{isCard ? 'No debes nada en esta tarjeta.' : `¡Deuda liquidada!${debt.paidOffOn ? ` Fue el ${formatDayMonth(debt.paidOffOn)}.` : ''}`}</span>
         </div>
       ) : (
         <>
@@ -317,7 +326,7 @@ function DebtCard({ debt, confirming, onEdit, onAskDelete, onCancel }: CardActio
 
       {confirming ? (
         <ConfirmRow
-          text={`¿Borrar la deuda "${debt.name}"? Sus pagos se quedan en Movimientos.`}
+          text={isCard ? `¿Dejar de llevar la deuda de "${debt.name}"? Las compras a crédito que ya hiciste no se restarán de "Te queda".` : `¿Borrar la deuda "${debt.name}"? Sus pagos se quedan en Movimientos.`}
           confirmLabel="Borrar"
           disabled={field.pending}
           onCancel={onCancel}

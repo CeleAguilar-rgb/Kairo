@@ -177,16 +177,21 @@ export function totalsOf(transactions: Transaction[]): MonthTotals {
   let debtPaidCents = 0
   // Los ajustes solo mueven "Te queda".
   let adjustedCents = 0
+  // Lo comprado a crédito cuenta como gasto, pero todavía no sale de tu bolsillo.
+  let creditCents = 0
   for (const transaction of transactions) {
     if (transaction.kind === 'income') incomeCents += transaction.amountCents
-    else if (transaction.kind === 'expense') expenseCents += transaction.amountCents
+    else if (transaction.kind === 'expense') {
+      expenseCents += transaction.amountCents
+      if (transaction.onCredit) creditCents += transaction.amountCents
+    }
     else if (transaction.kind === 'saving_deposit') savedCents += transaction.amountCents
     else if (transaction.kind === 'saving_withdrawal') savedCents -= transaction.amountCents
     else if (transaction.kind === 'adjustment_in') adjustedCents += transaction.amountCents
     else if (transaction.kind === 'adjustment_out') adjustedCents -= transaction.amountCents
     else debtPaidCents += transaction.amountCents
   }
-  return { incomeCents, expenseCents, savedCents, debtPaidCents, carriedCents: 0, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents + adjustedCents }
+  return { incomeCents, expenseCents, savedCents, debtPaidCents, carriedCents: 0, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents + adjustedCents + creditCents }
 }
 
 // Lo que pasa a `period` de las quincenas anteriores (decisión #65, ahora por quincena #68): lo que quedaba antes
@@ -415,7 +420,7 @@ export function debtView(record: DebtRecord): DebtView {
   const paidOffOn: IsoDate | null = leftCents <= 0 ? lastPaymentOn : null
 
   const second = debt.monthlyPaymentCents
-    ? debt.kind === 'card'
+    ? debt.kind === 'card' && !debt.cardId
       ? `Pago mínimo ${formatMoney(debt.monthlyPaymentCents)}`
       : `Pago ${formatMoney(debt.monthlyPaymentCents)}/mes`
     : debt.annualInterestPct && debt.annualInterestPct > 0
@@ -427,7 +432,7 @@ export function debtView(record: DebtRecord): DebtView {
     paidCents,
     leftCents,
     paidOffOn,
-    chips: [DEBT_KIND_LABEL[debt.kind], second],
+    chips: [debt.cardId ? 'Tarjeta de crédito' : DEBT_KIND_LABEL[debt.kind], debt.cardId && !debt.monthlyPaymentCents ? 'Sin pago fijo' : second],
     nextText: debt.nextPaymentOn ? `próximo pago ${dayOfMonth(debt.nextPaymentOn)} ${formatMonthShort(debt.nextPaymentOn)}` : 'sin fecha fija',
   }
 }
@@ -567,6 +572,7 @@ export function movementSub(transaction: Transaction, lookup: FinanceLookup, tod
   const card = lookup.cards.find((item) => item.id === transaction.cardId)
   const parts = [label]
   if (card) parts.push(transaction.kind === 'debt_payment' ? `desde ${cardLabel(card)}` : cardLabel(card))
+  if (transaction.onCredit) parts.push('a crédito')
   if (today) parts.push(shortDay(transaction.occurredOn, today))
   return parts.join(' · ')
 }

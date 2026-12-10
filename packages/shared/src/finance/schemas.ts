@@ -233,3 +233,11 @@ export type ClearFinanceInput = z.infer<typeof clearFinanceSchema>
 export const membershipChargeSchema = z.object({ status: z.enum(MEMBERSHIP_CHARGE_STATUSES) })
 
 export type MembershipChargeInput = z.infer<typeof membershipChargeSchema>
+
+// Lo que se debe hoy en una tarjeta de crédito y cuánto se paga al mes (null = sin pago fijo).
+export const cardCreditSchema = z.object({
+  owedCents: z.number().int().min(0, 'Escribe cuánto debes (puede ser 0).').max(MAX_AMOUNT_CENTS, 'Ese monto es demasiado grande.'),
+  monthlyPaymentCents: z.number().int().positive('El pago debe ser mayor que cero.').max(MAX_AMOUNT_CENTS, 'Ese monto es demasiado grande.').nullable(),
+})
+
+export type CardCreditInput = z.infer<typeof cardCreditSchema>

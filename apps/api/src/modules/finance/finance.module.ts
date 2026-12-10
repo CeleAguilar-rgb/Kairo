@@ -3,6 +3,7 @@ import { AccountModule } from '../../account/account.module.js'
 import { NotificationsModule } from '../notifications/notifications.module.js'
 import { BudgetController } from './budget.controller.js'
 import { BudgetService } from './budget.service.js'
+import { CardDebtsService } from './card-debts.service.js'
 import { CardsRepository } from './cards.repository.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
@@ -60,6 +61,7 @@ import { FinanceSearch } from './finance.search.js'
     MembershipsRepository,
     MembershipChargesRepository,
     MembershipChargesService,
+    CardDebtsService,
     SettingsRepository,
     FinanceTrash,
     FinanceSearch,

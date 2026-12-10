@@ -98,9 +98,14 @@ export const debts = app
       annualInterestPct: doublePrecision('annual_interest_pct'),
       monthlyPaymentCents: bigint('monthly_payment_cents', { mode: 'number' }),
       nextPaymentOn: date('next_payment_on', { mode: 'string' }),
+      // Con tarjeta, es la deuda de esa tarjeta de crédito: su total es `total_cents` más las compras a crédito, y
+      // su próximo pago sale del día límite de la tarjeta. Una sola por tarjeta.
+      cardId: uuid('card_id').references(() => cards.id, { onDelete: 'cascade' }),
     },
     (table) => [
-      check('debts_total_positive', sql`${table.totalCents} > 0`),
+      // La de una tarjeta puede arrancar en cero (o menos, si se corrige lo que se debe).
+      check('debts_total_positive', sql`${table.totalCents} > 0 or ${table.cardId} is not null`),
+      uniqueIndex('debts_card_uq').on(table.cardId),
       check('debts_monthly_payment_positive', sql`${table.monthlyPaymentCents} is null or ${table.monthlyPaymentCents} > 0`),
     ],
   )
@@ -156,6 +161,9 @@ export const transactions = app
       debtId: uuid('debt_id').references(() => debts.id, { onDelete: 'set null' }),
       membershipId: uuid('membership_id').references(() => memberships.id, { onDelete: 'set null' }),
       repeatMonthly: boolean('repeat_monthly').notNull().default(false),
+      // Compra hecha con una tarjeta de crédito que lleva su deuda: cuenta como gasto pero no baja "Te queda" (lo
+      // baja el pago de la tarjeta). La pone la base sola al guardar (transactions.repository.ts).
+      onCredit: boolean('on_credit').notNull().default(false),
     },
     (table) => [
       check('transactions_amount_positive', sql`${table.amountCents} > 0`),

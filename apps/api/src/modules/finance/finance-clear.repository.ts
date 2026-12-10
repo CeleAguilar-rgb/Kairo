@@ -42,7 +42,7 @@ export class FinanceClearRepository {
           total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
         })
         .from(transactions)
-        .where(and(live, lte(transactions.occurredOn, range.to)))
+        .where(and(live, eq(transactions.onCredit, false), lte(transactions.occurredOn, range.to)))
       const left = Number(sum?.total ?? 0)
       if (left === 0) return { transactions: rows.length, adjusted: false }
 

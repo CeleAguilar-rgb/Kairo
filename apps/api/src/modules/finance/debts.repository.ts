@@ -13,6 +13,7 @@ type NewDebt = {
   annualInterestPct: number | null
   monthlyPaymentCents: number | null
   nextPaymentOn: string | null
+  cardId?: string | null
 }
 
 @Injectable()
@@ -33,6 +34,15 @@ export class DebtsRepository {
       .select()
       .from(debts)
       .where(and(eq(debts.id, id), eq(debts.userId, userId), isNull(debts.deletedAt)))
+      .then((rows) => rows[0])
+  }
+
+  // La deuda de una tarjeta, aunque esté en la papelera (hay una sola por tarjeta).
+  findByCard(userId: string, cardId: string) {
+    return this.db
+      .select()
+      .from(debts)
+      .where(and(eq(debts.cardId, cardId), eq(debts.userId, userId)))
       .then((rows) => rows[0])
   }
 

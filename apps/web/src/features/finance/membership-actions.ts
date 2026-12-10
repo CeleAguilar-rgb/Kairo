@@ -1,6 +1,6 @@
 'use server'
 
-import { cardSchema, financeIdSchema, membershipChargeSchema, membershipSchema } from '@kairo/shared'
+import { cardCreditSchema, cardSchema, financeIdSchema, membershipChargeSchema, membershipSchema } from '@kairo/shared'
 import { revalidatePath } from 'next/cache'
 
 import { api } from '@/lib/api-client'
@@ -51,6 +51,21 @@ export async function setChargeStatusAction(chargeId: string, raw: unknown): Pro
     return { ok: true, id: chargeId }
   } catch (error) {
     return apiFailure(error, 'No pudimos cambiar el estado. Intenta de nuevo.')
+  }
+}
+
+// Lo que se debe hoy en una tarjeta de crédito y cuánto se paga al mes.
+export async function setCardCreditAction(cardId: string, raw: unknown): Promise<FinanceActionResult> {
+  if (!financeIdSchema.safeParse(cardId).success) return failure('No encontramos esa tarjeta.')
+  const parsed = cardCreditSchema.safeParse(raw)
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error.issues) }
+
+  try {
+    await api.put(`/finance/cards/${cardId}/credit`, parsed.data)
+    refresh()
+    return { ok: true, id: cardId }
+  } catch (error) {
+    return apiFailure(error, 'No pudimos guardar la deuda de la tarjeta. Intenta de nuevo.')
   }
 }
 

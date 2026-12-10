@@ -35,6 +35,7 @@ export function toTransaction(row: TransactionRow, categoryId: string | null = r
     debtId: row.debtId,
     membershipId: row.membershipId,
     repeatMonthly: row.repeatMonthly,
+    onCredit: row.onCredit,
   }
 }
 
@@ -55,6 +56,7 @@ export function toDebt(row: DebtRow, paid: { paidCents: number; lastPaymentOn: s
     annualInterestPct: row.annualInterestPct,
     monthlyPaymentCents: row.monthlyPaymentCents,
     nextPaymentOn: row.nextPaymentOn,
+    cardId: row.cardId,
     paidCents: paid.paidCents,
     lastPaymentOn: paid.lastPaymentOn,
   }

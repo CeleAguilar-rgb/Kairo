@@ -37,6 +37,7 @@ import { buildFinanceSeed } from './mock'
 import type {
   BudgetRow,
   BudgetView,
+  CardDebt,
   CardView,
   ChargeRow,
   FinanceRecords,
@@ -81,7 +82,7 @@ async function loadFinance(): Promise<{ world: FinanceRecords; ctx: MockContext 
 const loadMemberships = cache(async (): Promise<MembershipsData> => {
   if (DEMO_MODE) {
     const seed = buildFinanceSeed(await getMockContext())
-    return { cards: seed.cards, memberships: seed.memberships, charges: [] }
+    return { cards: seed.cards, memberships: seed.memberships, charges: [], cardDebts: [] }
   }
   return api.get<MembershipsData>('/finance/memberships')
 })
@@ -183,6 +184,12 @@ export async function getMovements(raw?: string): Promise<MovementsView> {
   }
 }
 
+// Los pagos de tarjetas de crédito que vienen, para Inicio.
+export async function listCardPayments(): Promise<CardDebt[]> {
+  const { cardDebts } = await loadMemberships()
+  return (cardDebts ?? []).filter((debt) => debt.dueOn !== null)
+}
+
 // Ahorros y deudas, con su avance.
 export async function getSavingsDebts(): Promise<SavingsDebtsView> {
   const { world, ctx } = await loadFinance()
@@ -198,7 +205,7 @@ export async function getSavingsDebts(): Promise<SavingsDebtsView> {
 
 // Membresías y tarjetas: cada tarjeta con cuántas membresías activas paga y cuánto suman al mes.
 export async function getMemberships(): Promise<MembershipsView> {
-  const [{ cards: liveCards, memberships: records, charges }, ctx] = await Promise.all([loadMemberships(), getMockContext()])
+  const [{ cards: liveCards, memberships: records, charges, cardDebts }, ctx] = await Promise.all([loadMemberships(), getMockContext()])
   const memberships = records
     .map((record) => toMembership(record, liveCards, ctx.today))
     .sort((a, b) => (a.status === b.status ? a.nextChargeOn.localeCompare(b.nextChargeOn) : a.status === 'active' ? -1 : 1))
@@ -214,6 +221,7 @@ export async function getMemberships(): Promise<MembershipsView> {
     memberships,
     // `?? []`: si la API desplegada todavía no manda los cobros, la pestaña sigue funcionando.
     charges: charges ?? [],
+    cardDebts: cardDebts ?? [],
     monthlyCents: active.reduce((sum, record) => sum + monthlyEquivalentCents(record), 0),
     activeCount: active.length,
   }

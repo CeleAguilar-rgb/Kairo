@@ -10,7 +10,7 @@ export { SavingsDebtsView } from './components/SavingsDebtsView'
 export { MembershipsView } from './components/MembershipsView'
 export { BudgetView } from './components/BudgetView'
 export { cardLabel } from './finance-utils'
-export type { BudgetRow, Membership, PaymentCard } from './types'
+export type { BudgetRow, CardDebt, Membership, PaymentCard } from './types'
 export { financeModule } from './module'
 // Para la captura rápida (features/shortcuts).
 export { quickExpenseAction } from './transaction-actions'

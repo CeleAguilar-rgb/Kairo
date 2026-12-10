@@ -134,6 +134,13 @@
       "when": 1796869772175,
       "tag": "0018_adjustment_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796876004078,
+      "tag": "0019_credit_cards",
+      "breakpoints": true
     }
   ]
 }

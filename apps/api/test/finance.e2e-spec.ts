@@ -85,6 +85,7 @@ describe('Finanzas (e2e)', () => {
   const get = (user: TestUser, url: string) => request(app.getHttpServer()).get(url).set(authHeader(user))
   const post = (user: TestUser, url: string, body: unknown = {}) => request(app.getHttpServer()).post(url).set(authHeader(user)).send(body as object)
   const patch = (user: TestUser, url: string, body: unknown) => request(app.getHttpServer()).patch(url).set(authHeader(user)).send(body as object)
+  const put = (user: TestUser, url: string, body: unknown) => request(app.getHttpServer()).put(url).set(authHeader(user)).send(body as object)
   const del = (user: TestUser, url: string) => request(app.getHttpServer()).delete(url).set(authHeader(user))
 
   async function records(user: TestUser, from = '2000-01-01'): Promise<Records> {
@@ -247,6 +248,48 @@ describe('Finanzas (e2e)', () => {
       expect(first.every((item) => item.status === 'pending')).toBe(true)
       expect(await chargesOf(rows[0]!.id)).toHaveLength(first.length)
       expect(await chargesOf(rows[1]!.id)).toHaveLength(0)
+    })
+  })
+
+  describe('tarjetas de crédito', () => {
+    it('las compras suben la deuda sin bajar lo que queda; el pago sí lo baja', async () => {
+      const dining = await category(userB, 'dining')
+      const card = await post(userB, '/v1/finance/cards', newCard({ name: 'Crédito B', kind: 'credit', last4: '1111', cutDay: 5, dueDay: 25 })).expect(201)
+      const debit = await post(userB, '/v1/finance/cards', newCard({ name: 'Débito B', last4: '2222' })).expect(201)
+      const purchase = (amountCents: number, occurredOn: string, cardId = card.body.id) =>
+        post(userB, '/v1/finance/transactions', newTransaction({ categoryId: dining.id, cardId, amountCents, occurredOn })).expect(201)
+      const leftBefore = async () => (await records(userB, '1997-12-01')).openingBalanceCents
+      const debt = async () => (await records(userB, '1997-12-01')).debts.find((item) => (item as { cardId?: string }).cardId === card.body.id) as
+        | { id: string; totalCents: number; paidCents: number }
+        | undefined
+
+      // Antes de llevar su deuda, comprar con crédito baja lo que queda, como siempre.
+      const old = await purchase(1_000, '1997-01-10')
+      expect(await leftBefore()).toBe(-1_000)
+
+      const url = `/v1/finance/cards/${card.body.id}/credit`
+      await put(userB, `/v1/finance/cards/${debit.body.id}/credit`, { owedCents: 0, monthlyPaymentCents: null }).expect(400)
+      await put(userA, url, { owedCents: 0, monthlyPaymentCents: null }).expect(400)
+      await put(userB, url, { owedCents: -1, monthlyPaymentCents: null }).expect(400)
+      await put(userB, url, { owedCents: 50_000, monthlyPaymentCents: 10_000 }).expect(200)
+      expect(await debt()).toMatchObject({ totalCents: 50_000, paidCents: 0 })
+
+      const bought = await purchase(20_000, '1997-02-01')
+      expect(bought.body.onCredit).toBe(true)
+      expect(await leftBefore()).toBe(-1_000)
+      expect((await debt())?.totalCents).toBe(70_000)
+      // Corregir la compra vieja no la vuelve "a crédito".
+      const fixed = await patch(userB, `/v1/finance/transactions/${old.body.id}`, newTransaction({ categoryId: dining.id, cardId: card.body.id, amountCents: 1_500, occurredOn: '1997-01-10' })).expect(200)
+      expect(fixed.body.onCredit).toBe(false)
+
+      await post(userB, `/v1/finance/debts/${(await debt())!.id}/pay`, { amountCents: 30_000 }).expect(201)
+      expect((await debt())?.paidCents).toBe(30_000)
+      // Escribir de nuevo lo que se debe ajusta el total.
+      await put(userB, url, { owedCents: 5_000, monthlyPaymentCents: null }).expect(200)
+      const after = await debt()
+      expect(after!.totalCents - after!.paidCents).toBe(5_000)
+      const memberships = await get(userB, '/v1/finance/memberships').expect(200)
+      expect(memberships.body.cardDebts).toContainEqual(expect.objectContaining({ cardId: card.body.id, owedCents: 5_000 }))
     })
   })
 
@@ -723,12 +766,10 @@ describe('Finanzas (e2e)', () => {
       expect(keys(full.archivedCards[0]!)).toEqual(['color', 'cutDay', 'dueDay', 'id', 'kind', 'last4', 'name'])
       expect(keys(full.categories[0]!)).toEqual(['color', 'icon', 'id', 'key', 'kind', 'limitCents', 'name'])
       expect(keys(full.transactions[0]!)).toEqual([
-        'amountCents', 'cardId', 'categoryId', 'concept', 'currency', 'debtId', 'id', 'kind', 'membershipId', 'note', 'occurredOn', 'repeatMonthly', 'savingId',
+        'amountCents', 'cardId', 'categoryId', 'concept', 'currency', 'debtId', 'id', 'kind', 'membershipId', 'note', 'occurredOn', 'onCredit', 'repeatMonthly', 'savingId',
       ])
       expect(keys(full.savings[0]!)).toEqual(['dueOn', 'id', 'name', 'savedCents', 'targetCents'])
-      expect(keys(full.debts[0]!)).toEqual([
-        'annualInterestPct', 'id', 'kind', 'lastPaymentOn', 'monthlyPaymentCents', 'name', 'nextPaymentOn', 'paidCents', 'totalCents',
-      ])
+      expect(keys(full.debts[0]!)).toEqual(['annualInterestPct', 'cardId', 'id', 'kind', 'lastPaymentOn', 'monthlyPaymentCents', 'name', 'nextPaymentOn', 'paidCents', 'totalCents'])
       expect(keys(full.memberships[0]!)).toEqual([
         'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'status',
       ])
@@ -748,7 +789,7 @@ describe('Finanzas (e2e)', () => {
 
     it('GET /finance/memberships devuelve exactamente la forma de MembershipsData', async () => {
       const res = await get(userA, '/v1/finance/memberships').expect(200)
-      expect(keys(res.body)).toEqual(['cards', 'charges', 'memberships'])
+      expect(keys(res.body)).toEqual(['cardDebts', 'cards', 'charges', 'memberships'])
       expect(keys(res.body.memberships[0])).toEqual([
         'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'status',
       ])

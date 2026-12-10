@@ -18,8 +18,9 @@ import { CADENCE_LABEL, FINANCE_ICON } from '../finance-meta'
 import { cardKindText, cardLabel } from '../finance-utils'
 import { deleteCardAction } from '../membership-actions'
 import { undoFinanceAction } from '../transaction-actions'
-import type { CardView, Membership, MembershipsView as MembershipsData } from '../types'
+import type { CardDebt, CardView, Membership, MembershipsView as MembershipsData } from '../types'
 
+import { CardCreditModal, type CardCreditTarget } from './CardCreditModal'
 import { ChargesList } from './ChargesList'
 import colors from './FinanceColors.module.css'
 import { FinanceToolbar } from './FinanceToolbar'
@@ -38,6 +39,11 @@ export function MembershipsView({ view, today }: { view: MembershipsData; today:
   const [selected, setSelected] = useState<string | null>(null)
   const [panel, setPanel] = useState<MembershipPanel>(null)
   const [deleting, setDeleting] = useState<CardView | null>(null)
+  const [credit, setCredit] = useState<CardCreditTarget | null>(null)
+  const creditOf = (card: CardView): CardCreditTarget => {
+    const debt = view.cardDebts.find((item) => item.cardId === card.id)
+    return { cardId: card.id, name: card.name, owedCents: debt?.owedCents ?? null, monthlyPaymentCents: debt?.monthlyPaymentCents ?? null }
+  }
 
   // Si la tarjeta que filtraba se borró, ya no hay filtro.
   const filter = selected && view.cards.some((card) => card.id === selected) ? selected : null
@@ -74,6 +80,8 @@ export function MembershipsView({ view, today }: { view: MembershipsData; today:
               <CardTile
                 key={card.id}
                 card={card}
+                debt={view.cardDebts.find((item) => item.cardId === card.id) ?? null}
+                onDebt={() => setCredit(creditOf(card))}
                 selected={filter === card.id}
                 dimmed={filter !== null && filter !== card.id}
                 onPick={() => setSelected(filter === card.id ? null : card.id)}
@@ -145,6 +153,7 @@ export function MembershipsView({ view, today }: { view: MembershipsData; today:
         </motion.div>
       </motion.div>
 
+      <CardCreditModal target={credit} onClose={() => setCredit(null)} />
       <MembershipDrawer panel={panel} cards={view.cards} today={today} onClose={() => setPanel(null)} />
       <DeleteCardDialog card={deleting} memberships={view.memberships} onClose={() => setDeleting(null)} />
     </>
@@ -153,6 +162,8 @@ export function MembershipsView({ view, today }: { view: MembershipsData; today:
 
 type CardTileProps = {
   card: CardView
+  debt: CardDebt | null
+  onDebt: () => void
   selected: boolean
   dimmed: boolean
   onPick: () => void
@@ -160,13 +171,15 @@ type CardTileProps = {
 }
 
 // Una tarjeta del canvas: el color que se eligió, los últimos 4 y cuánto suman sus membresías. Es un botón que
-// filtra la tabla; el bote de basura es otro botón al lado (un botón no puede ir dentro de otro).
-function CardTile({ card, selected, dimmed, onPick, onDelete }: CardTileProps) {
+// filtra la tabla; el bote de basura es otro botón al lado (un botón no puede ir dentro de otro). Las de crédito
+// llevan además, abajo, lo que se debe en ellas (otro botón, para escribirlo o corregirlo).
+function CardTile({ card, debt, onDebt, selected, dimmed, onPick, onDelete }: CardTileProps) {
+  const credit = card.kind === 'credit'
   return (
     <div className={styles.tileWrap}>
       <button
         type="button"
-        className={[styles.tile, colors[`card_${card.color}`], selected ? styles.tileOn : null, dimmed ? styles.tileDim : null].filter(Boolean).join(' ')}
+        className={[styles.tile, credit ? styles.tileCredit : null, colors[`card_${card.color}`], selected ? styles.tileOn : null, dimmed ? styles.tileDim : null].filter(Boolean).join(' ')}
         aria-pressed={selected}
         onClick={onPick}
       >
@@ -179,6 +192,18 @@ function CardTile({ card, selected, dimmed, onPick, onDelete }: CardTileProps) {
           <span>{formatMoney(card.monthlyCents)} al mes</span>
         </span>
       </button>
+      {credit ? (
+        <button type="button" className={[styles.tileDebt, colors[`card_${card.color}`], dimmed ? styles.tileDim : null].filter(Boolean).join(' ')} onClick={onDebt}>
+          {debt ? (
+            <>
+              <span>Debes {formatMoney(debt.owedCents)}</span>
+              <span>{debt.monthlyPaymentCents ? `${formatMoney(debt.monthlyPaymentCents)} al mes` : 'Sin pago fijo'}</span>
+            </>
+          ) : (
+            <span>Llevar su deuda</span>
+          )}
+        </button>
+      ) : null}
       <button type="button" className={styles.tileTrash} aria-label={`Borrar tarjeta ${card.name}`} onClick={onDelete}>
         <LineIcon d={FINANCE_ICON.trash} size={16} />
       </button>

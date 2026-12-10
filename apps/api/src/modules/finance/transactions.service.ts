@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { FINANCE_CURRENCY, type TransactionInput } from '@kairo/shared'
+import { CardDebtsService } from './card-debts.service.js'
 import { CardsRepository } from './cards.repository.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
@@ -17,6 +18,7 @@ export class TransactionsService {
     @Inject(CategoriesRepository) private readonly categoriesRepository: CategoriesRepository,
     @Inject(SavingsRepository) private readonly savingsRepository: SavingsRepository,
     @Inject(DebtsRepository) private readonly debtsRepository: DebtsRepository,
+    @Inject(CardDebtsService) private readonly cardDebtsService: CardDebtsService,
   ) {}
 
   async create(userId: string, input: TransactionInput) {
@@ -77,7 +79,7 @@ export class TransactionsService {
     if (isDebt) {
       const debt = input.debtId ? await this.debtsRepository.findOne(userId, input.debtId) : undefined
       if (!debt) throw new BadRequestException({ code: 'DEBT_NOT_FOUND', message: 'Elige qué deuda pagas.' })
-      const remaining = debt.totalCents - (await this.repository.paidOf(userId, debt.id, ignoreId))
+      const remaining = (await this.cardDebtsService.totalOf(userId, debt)) - (await this.repository.paidOf(userId, debt.id, ignoreId))
       if (input.amountCents > remaining) {
         throw new BadRequestException({ code: 'DEBT_OVERPAID', message: `Solo te faltan ${formatMoney(Math.max(0, remaining))} de esa deuda.` })
       }

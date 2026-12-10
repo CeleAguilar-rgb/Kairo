@@ -188,6 +188,37 @@
   opacity: 0.45;
 }
 
+/* Crédito: abajo, dentro de la tarjeta, lo que se debe en ella */
+.tileCredit {
+  padding-bottom: calc(var(--space-9) + 48px);
+}
+
+.tileDebt {
+  appearance: none;
+  position: absolute;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  left: var(--space-6);
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+  align-items: center;
+  padding: 0 var(--space-5);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tileDebt:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .tileName {
   font-size: 15px;
   font-weight: 500;

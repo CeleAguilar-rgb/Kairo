@@ -69,6 +69,8 @@ export type Transaction = {
   debtId: string | null
   membershipId: string | null
   repeatMonthly: boolean
+  // Compra con tarjeta de crédito: cuenta como gasto pero no baja "Te queda".
+  onCredit?: boolean
 }
 
 export type SavingGoal = {
@@ -86,6 +88,18 @@ export type Debt = {
   annualInterestPct: number | null
   monthlyPaymentCents: number | null
   nextPaymentOn: IsoDate | null
+  // La deuda de una tarjeta de crédito: sube con las compras y su pago sale en "Próximos pagos".
+  cardId?: string | null
+}
+
+// Lo que se debe en una tarjeta de crédito y, si tiene pago por mes, cuándo toca.
+export type CardDebt = {
+  cardId: string
+  debtId: string
+  name: string
+  owedCents: number
+  monthlyPaymentCents: number | null
+  dueOn: IsoDate | null
 }
 
 // Lo guardado de una membresía. El próximo cobro NO se guarda: se calcula al leer, con el día de cobro.
@@ -151,7 +165,7 @@ export type FinanceRecords = {
 }
 
 // Lo mínimo que leen Inicio, la Agenda y Membresías (`GET /finance/memberships`).
-export type MembershipsData = { cards: PaymentCard[]; memberships: MembershipRecord[]; charges: MembershipCharge[] }
+export type MembershipsData = { cards: PaymentCard[]; memberships: MembershipRecord[]; charges: MembershipCharge[]; cardDebts: CardDebt[] }
 
 // Un cobro que ya llegó y cómo quedó. Solo 'paid' cuenta como gasto.
 export type MembershipCharge = {
@@ -287,6 +301,7 @@ export type MembershipsView = {
   cards: CardView[]
   memberships: Membership[]
   charges: MembershipCharge[]
+  cardDebts: CardDebt[]
   monthlyCents: number
   activeCount: number
 }

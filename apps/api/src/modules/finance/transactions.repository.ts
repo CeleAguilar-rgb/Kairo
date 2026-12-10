@@ -3,7 +3,7 @@ import type { TransactionKind } from '@kairo/shared'
 import { and, desc, eq, gte, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { DB } from '../../common/db/db.module.js'
-import { transactions } from '../../db/schema/finance.js'
+import { debts, transactions } from '../../db/schema/finance.js'
 
 export type NewTransaction = {
   kind: TransactionKind
@@ -18,6 +18,12 @@ export type NewTransaction = {
   debtId: string | null
   repeatMonthly: boolean
 }
+
+// ¿Es una compra con una tarjeta que lleva su deuda? Lo decide la base al guardar, nunca quien manda la petición.
+const onCreditOf = (userId: string, data: NewTransaction) =>
+  data.kind === 'expense' && data.cardId
+    ? sql<boolean>`exists (select 1 from ${debts} where ${debts.cardId} = ${data.cardId} and ${debts.userId} = ${userId} and ${debts.deletedAt} is null)`
+    : sql<boolean>`false`
 
 @Injectable()
 export class TransactionsRepository {
@@ -42,14 +48,14 @@ export class TransactionsRepository {
   }
 
   async create(userId: string, data: NewTransaction) {
-    const [row] = await this.db.insert(transactions).values({ userId, ...data }).returning()
+    const [row] = await this.db.insert(transactions).values({ userId, ...data, onCredit: onCreditOf(userId, data) }).returning()
     if (!row) throw new Error('No se pudo crear el movimiento.')
     return row
   }
 
   // El cobro que la tarea programada anota solo (finance.jobs.ts). Es el único lugar que pone `membershipId`.
   async createMembershipCharge(userId: string, membershipId: string, data: NewTransaction) {
-    const [row] = await this.db.insert(transactions).values({ userId, membershipId, ...data }).returning()
+    const [row] = await this.db.insert(transactions).values({ userId, membershipId, ...data, onCredit: onCreditOf(userId, data) }).returning()
     if (!row) throw new Error('No se pudo anotar el cobro.')
     return row
   }
@@ -70,7 +76,13 @@ export class TransactionsRepository {
   async update(userId: string, id: string, data: NewTransaction) {
     const [row] = await this.db
       .update(transactions)
-      .set({ ...data, updatedAt: new Date() })
+      .set({
+        ...data,
+        updatedAt: new Date(),
+        // Si sigue siendo la misma compra con la misma tarjeta, conserva lo que era: corregir una compra vieja no
+        // la vuelve "a crédito".
+        onCredit: sql`case when ${transactions.kind} = ${data.kind} and ${transactions.cardId} is not distinct from ${data.cardId} then ${transactions.onCredit} else ${onCreditOf(userId, data)} end`,
+      })
       .where(and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.deletedAt)))
       .returning()
     return row
@@ -109,6 +121,20 @@ export class TransactionsRepository {
         ),
       )
     return Math.max(0, Number(row?.total ?? 0))
+  }
+
+  // Lo comprado a crédito con una tarjeta (sube su deuda).
+  async creditOf(userId: string, cardId: string): Promise<number> {
+    return (await this.creditTotals(userId)).get(cardId) ?? 0
+  }
+
+  async creditTotals(userId: string): Promise<Map<string, number>> {
+    const rows = await this.db
+      .select({ cardId: transactions.cardId, total: sql<string>`coalesce(sum(${transactions.amountCents}), 0)` })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), eq(transactions.onCredit, true), isNull(transactions.deletedAt), isNotNull(transactions.cardId)))
+      .groupBy(transactions.cardId)
+    return new Map(rows.map((row) => [row.cardId as string, Number(row.total)]))
   }
 
   // Lo pagado de una deuda: la suma de sus pagos.
@@ -171,7 +197,7 @@ export class TransactionsRepository {
         total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
       })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), lt(transactions.occurredOn, from)))
+      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), eq(transactions.onCredit, false), lt(transactions.occurredOn, from)))
     return Number(row?.total ?? 0)
   }
 

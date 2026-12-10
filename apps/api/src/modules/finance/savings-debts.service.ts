@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { FINANCE_CURRENCY, type DebtInput, type MoneyAmountInput, type SavingGoalInput } from '@kairo/shared'
 import { AccountService } from '../../account/account.service.js'
+import { CardDebtsService } from './card-debts.service.js'
 import { CardsRepository } from './cards.repository.js'
 import { DebtsRepository } from './debts.repository.js'
 import { toDebt, toSaving, toTransaction } from './finance-mappers.js'
@@ -18,6 +19,7 @@ export class SavingsDebtsService {
     @Inject(DebtsRepository) private readonly debtsRepository: DebtsRepository,
     @Inject(TransactionsRepository) private readonly transactionsRepository: TransactionsRepository,
     @Inject(CardsRepository) private readonly cardsRepository: CardsRepository,
+    @Inject(CardDebtsService) private readonly cardDebtsService: CardDebtsService,
     @Inject(AccountService) private readonly accountService: AccountService,
   ) {}
 
@@ -100,6 +102,8 @@ export class SavingsDebtsService {
     const debt = await this.debtsRepository.findOne(userId, id)
     if (!debt) throw this.debtNotFound()
 
+    if (debt.cardId) throw new BadRequestException({ code: 'DEBT_OF_CARD', message: 'La deuda de una tarjeta se cambia desde la tarjeta.' })
+
     const paid = await this.transactionsRepository.paidOf(userId, debt.id)
     if (input.totalCents < paid) {
       throw new BadRequestException({ code: 'DEBT_TOTAL_BELOW_PAID', message: `Ya pagaste ${formatMoney(paid)}: el total no puede ser menor.` })
@@ -122,7 +126,7 @@ export class SavingsDebtsService {
     const debt = await this.debtsRepository.findOne(userId, id)
     if (!debt) throw this.debtNotFound()
 
-    const remaining = debt.totalCents - (await this.transactionsRepository.paidOf(userId, debt.id))
+    const remaining = (await this.cardDebtsService.totalOf(userId, debt)) - (await this.transactionsRepository.paidOf(userId, debt.id))
     if (remaining <= 0) throw new BadRequestException({ code: 'DEBT_ALREADY_PAID', message: 'Esa deuda ya está pagada.' })
     const amountCents = Math.min(input.amountCents, remaining)
 

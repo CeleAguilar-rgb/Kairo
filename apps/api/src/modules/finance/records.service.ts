@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { FALLBACK_CATEGORY_KEY } from '@kairo/shared'
+import { CardDebtsService } from './card-debts.service.js'
 import { CardsRepository } from './cards.repository.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
@@ -27,6 +28,7 @@ export class RecordsService {
     @Inject(SettingsRepository) private readonly settingsRepository: SettingsRepository,
     @Inject(MembershipChargesRepository) private readonly chargesRepository: MembershipChargesRepository,
     @Inject(MembershipChargesService) private readonly chargesService: MembershipChargesService,
+    @Inject(CardDebtsService) private readonly cardDebtsService: CardDebtsService,
   ) {}
 
   // Todo lo que necesitan las cinco pestañas. `from` es el primer día que interesa de los movimientos (el
@@ -48,6 +50,8 @@ export class RecordsService {
       this.settingsRepository.find(userId),
     ])
 
+    const [creditTotals, cardDebts] = await Promise.all([this.transactionsRepository.creditTotals(userId), this.cardDebtsService.summaries(userId)])
+
     // Un gasto cuya categoría ya no está (se borró) se cuenta en "Otros"; un ingreso, en "Otro". Los
     // movimientos no se tocan al borrar la categoría: por eso "Deshacer" no tiene que mover nada.
     const liveIds = new Set(categories.map((category) => category.id))
@@ -68,7 +72,13 @@ export class RecordsService {
       // Lo que te quedaba antes de `from`: de aquí arranca el sobrante que pasa de un mes a otro (decisión #65).
       openingBalanceCents,
       savings: savings.map((row) => toSaving(row, savedTotals.get(row.id) ?? 0)),
-      debts: debts.map((row) => toDebt(row, debtTotals.get(row.id) ?? { paidCents: 0, lastPaymentOn: null })),
+      debts: debts.map((row) => {
+        const paid = debtTotals.get(row.id) ?? { paidCents: 0, lastPaymentOn: null }
+        if (!row.cardId) return toDebt(row, paid)
+        const card = cardDebts.find((item) => item.debtId === row.id)
+        const totalCents = Math.max(0, row.totalCents + (creditTotals.get(row.cardId) ?? 0))
+        return toDebt({ ...row, totalCents, nextPaymentOn: card?.dueOn ?? null }, paid)
+      }),
       memberships: memberships.map(toMembership),
       budgetAlerts: { at80: settings?.budgetAlertAt80 ?? true, overLimit: settings?.budgetAlertOver ?? true },
     }
@@ -84,6 +94,6 @@ export class RecordsService {
       this.membershipsRepository.findLive(userId),
       this.chargesRepository.findRecent(userId, since),
     ])
-    return { cards: cards.map(toCard), memberships: memberships.map(toMembership), charges }
+    return { cards: cards.map(toCard), memberships: memberships.map(toMembership), charges, cardDebts: await this.cardDebtsService.summaries(userId) }
   }
 }

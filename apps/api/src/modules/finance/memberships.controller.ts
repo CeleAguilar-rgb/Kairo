@@ -1,13 +1,17 @@
-import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
-import { type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
+import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common'
+import { type CardCreditInput, cardCreditSchema, type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
 import { CurrentUser } from '../../auth/current-user.decorator.js'
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js'
+import { CardDebtsService } from './card-debts.service.js'
 import { MembershipsService } from './memberships.service.js'
 
 @Controller('finance')
 export class MembershipsController {
   // @Inject() explícito: mismo motivo que en tasks.controller.ts.
-  constructor(@Inject(MembershipsService) private readonly membershipsService: MembershipsService) {}
+  constructor(
+    @Inject(MembershipsService) private readonly membershipsService: MembershipsService,
+    @Inject(CardDebtsService) private readonly cardDebtsService: CardDebtsService,
+  ) {}
 
   @Post('memberships')
   create(@CurrentUser() userId: string, @Body(new ZodValidationPipe(membershipSchema)) body: MembershipInput) {
@@ -40,6 +44,16 @@ export class MembershipsController {
   @Post('cards')
   createCard(@CurrentUser() userId: string, @Body(new ZodValidationPipe(cardSchema)) body: CardInput) {
     return this.membershipsService.createCard(userId, body)
+  }
+
+  // Lo que se debe hoy y el pago mensual de una tarjeta de crédito.
+  @Put('cards/:id/credit')
+  setCredit(
+    @CurrentUser() userId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(cardCreditSchema)) body: CardCreditInput,
+  ) {
+    return this.cardDebtsService.setCredit(userId, id, body)
   }
 
   @Delete('cards/:id')
