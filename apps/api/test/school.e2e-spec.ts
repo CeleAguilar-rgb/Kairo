@@ -417,4 +417,21 @@ describe('Escuela (e2e)', () => {
       await request(app.getHttpServer()).post('/v1/school/subjects').send(newSubject()).expect(401)
     })
   })
+
+  describe('proyectos de una materia', () => {
+    it('la materia queda marcada y un proyecto de Escuela puede ser suyo, solo de la misma persona', async () => {
+      const subject = await createSubject(userA, { name: 'Física' })
+      const list = (await get(userA, '/v1/projects').expect(200)).body as { id: string; isSubject: boolean }[]
+      expect(list.find((item) => item.id === subject.projectId)?.isSubject).toBe(true)
+
+      const own = (await post(userA, '/v1/projects', newProject({ name: 'Exposición', subjectProjectId: subject.projectId })).expect(201)).body
+      expect(own).toMatchObject({ isSubject: false, subjectProjectId: subject.projectId })
+      // Ni la materia de otra persona ni un proyecto cualquiera sirven de materia.
+      await post(userB, '/v1/projects', newProject({ subjectProjectId: subject.projectId })).expect(400)
+      await post(userA, '/v1/projects', newProject({ subjectProjectId: own.id })).expect(400)
+      // Si deja de ser de Escuela, deja de ser de la materia.
+      const moved = await patch(userA, `/v1/projects/${own.id}`, newProject({ name: 'Exposición', kind: 'work', subjectProjectId: subject.projectId })).expect(200)
+      expect(moved.body.subjectProjectId).toBeNull()
+    })
+  })
 })

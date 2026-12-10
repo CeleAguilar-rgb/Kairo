@@ -99,3 +99,44 @@
   display: flex;
   gap: var(--space-3);
 }
+
+/* Los proyectos de la materia, cada uno abre su pantalla */
+.projects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 40px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--tint-ink-06);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.project:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.projectName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projectCount {
+  flex-shrink: 0;
+  opacity: 0.7;
+}

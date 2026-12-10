@@ -95,7 +95,7 @@ export class SchoolService {
       objectives: [],
       links: [],
       cover: null,
-    })
+    }, { isSubject: true })
 
     let subjectId: string | null = null
     try {

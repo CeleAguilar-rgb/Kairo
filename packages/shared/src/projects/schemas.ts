@@ -39,6 +39,8 @@ export const projectSchema = z
     objectives: z.array(projectObjectiveItemSchema).max(30),
     links: z.array(projectLinkSchema).max(30),
     cover: z.enum(PROJECT_COVER_KEYS).nullable().optional(),
+    // La materia a la que pertenece (solo en los de Escuela). Ausente = "no la toques".
+    subjectProjectId: z.uuid().nullable().optional(),
   })
   .refine((project) => !project.startedOn || !project.goalOn || project.goalOn >= project.startedOn, {
     path: ['goalOn'],

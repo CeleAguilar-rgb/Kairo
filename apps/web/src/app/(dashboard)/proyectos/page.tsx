@@ -21,7 +21,8 @@ export default async function ProyectosPage() {
 
   return (
     <PageEnter>
-      <ProjectsView projects={projects} today={today} weekEnd={weekEnd} />
+      {/* Las materias se ven en Escuela, no aquí */}
+      <ProjectsView projects={projects.filter((project) => !project.isSubject)} today={today} weekEnd={weekEnd} />
     </PageEnter>
   )
 }

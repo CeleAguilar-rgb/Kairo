@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, date, integer, text, uuid } from 'drizzle-orm/pg-core'
+import { type AnyPgColumn, boolean, check, date, integer, text, uuid } from 'drizzle-orm/pg-core'
 import { app, userColumns } from './_shared.js'
 
 export const projectKindEnum = app.enum('project_kind', ['work', 'personal', 'school'])
@@ -23,6 +23,10 @@ export const projects = app
       startedOn: date('started_on', { mode: 'string' }),
       goalOn: date('goal_on', { mode: 'string' }),
       notes: text('notes'),
+      // Una materia de Escuela es por dentro un proyecto: se marca para que no salga mezclada en Proyectos.
+      isSubject: boolean('is_subject').notNull().default(false),
+      // De qué materia es un proyecto de Escuela (el proyecto de esa materia). Opcional.
+      subjectProjectId: uuid('subject_project_id').references((): AnyPgColumn => projects.id, { onDelete: 'set null' }),
     },
     (table) => [check('projects_goal_after_start', sql`${table.startedOn} is null or ${table.goalOn} is null or ${table.goalOn} >= ${table.startedOn}`)],
   )

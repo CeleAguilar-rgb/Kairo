@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button'
 import { LineIcon } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Segmented } from '@/components/ui/Segmented'
+import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
 import { formatBytes } from '@/lib/bytes'
@@ -45,12 +46,14 @@ type ProjectFormProps = {
   initialCoverUrl?: string | null
   // Solo al editar: las tareas del proyecto, para la vista previa de la tarjeta.
   taskCounts?: { done: number; total: number }
+  // Las materias de Escuela, para decir de cuál es el proyecto.
+  subjects?: { id: string; name: string }[]
 }
 
 const KIND_HINT: Record<ProjectKind, string> = {
   work: 'Lo de mi empleo y clientes',
   personal: 'Mis ideas y proyectos propios',
-  school: 'Materias, entregas y trámites',
+  school: 'Exposiciones, trabajos y trámites',
 }
 
 // El puntito de color de cada tipo, como el de las etiquetas de la galería.
@@ -97,7 +100,7 @@ function hostOf(url: string) {
   }
 }
 
-export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCounts }: ProjectFormProps) {
+export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCounts, subjects = [] }: ProjectFormProps) {
   const router = useRouter()
   const toast = useToast()
   const [pending, startTransition] = useTransition()
@@ -109,6 +112,8 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
   const [kind, setKind] = useState<ProjectKind>(initial.kind)
   const [status, setStatus] = useState<ProjectStatus>(initial.status)
   const [description, setDescription] = useState(initial.description)
+  // Si su materia se borró, el selector arranca en "Ninguna".
+  const [subjectId, setSubjectId] = useState(subjects.some((subject) => subject.id === initial.subjectProjectId) ? (initial.subjectProjectId as string) : '')
   const [startedOn, setStartedOn] = useState(initial.startedOn ?? '')
   const [goalOn, setGoalOn] = useState(initial.goalOn ?? '')
   const [objectives, setObjectives] = useState(initial.objectives)
@@ -233,6 +238,7 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
       // Con una imagen subida no se manda `cover`: ausente = "dejar la portada como está". Mandar `null`
       // borraría la imagen (la subida ya quedó guardada por su cuenta, no viaja en este formulario).
       cover: coverUrl ? undefined : cover,
+      subjectProjectId: kind === 'school' && subjectId ? subjectId : null,
     }
     const parsed = projectSchema.safeParse(candidate)
     if (!parsed.success) {
@@ -323,6 +329,16 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
                 ))}
               </div>
             </div>
+
+            {kind === 'school' && subjects.length > 0 ? (
+              <Select
+                id="project-subject"
+                label="¿De qué materia es? (opcional)"
+                value={subjectId}
+                onChange={(event) => setSubjectId(event.target.value)}
+                options={[{ value: '', label: 'Ninguna' }, ...subjects.map((subject) => ({ value: subject.id, label: subject.name }))]}
+              />
+            ) : null}
 
             <div className={styles.field}>
               <span className={styles.label} id="label-status">

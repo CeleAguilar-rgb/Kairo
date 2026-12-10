@@ -14,6 +14,9 @@ export type ProjectFields = {
   coverPath?: string | null
   startedOn: string | null
   goalOn: string | null
+  // Ausente = no tocar. `isSubject` solo lo pone Escuela al crear una materia.
+  subjectProjectId?: string | null
+  isSubject?: boolean
 }
 
 type LinkFields = { title: string; url: string }

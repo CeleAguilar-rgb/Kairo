@@ -46,7 +46,7 @@ export type SchoolData = {
 }
 
 // Lo que sale de GET /projects que Escuela necesita para ofrecer el proyecto de preparación.
-type ProjectListRecord = { id: string; name: string; status: string }
+type ProjectListRecord = { id: string; name: string; status: string; isSubject?: boolean; subjectProjectId?: string | null }
 
 // Todo lo de Escuela de un jalón: la pantalla tiene varias pestañas que comparten las mismas materias y
 // entregas, así que se piden juntas una vez. La API de Escuela solo devuelve lo propio (periodos y materias con
@@ -84,7 +84,16 @@ export async function getSchoolData(): Promise<SchoolData> {
 
   const term = pickCurrentTerm(terms, ctx.today)
   const allSubjects = toSubjects(subjectRecords, events)
-  const subjects = visibleSubjects(allSubjects, term)
+  // Cada materia con sus proyectos (los archivados no) y su avance en tareas.
+  const subjects = visibleSubjects(allSubjects, term).map((subject) => ({
+    ...subject,
+    projects: projectList
+      .filter((project) => project.subjectProjectId === subject.projectId && project.status !== 'archived')
+      .map(({ id, name }) => {
+        const own = tasks.filter((task) => task.project?.id === id)
+        return { id, name, taskCount: own.length, doneCount: own.filter((task) => task.status === 'done').length }
+      }),
+  }))
   const prepProject = term?.prepProject ?? null
 
   // Un proyecto que ya es una materia no es el de preparación. El que ya está elegido siempre aparece.
@@ -92,6 +101,7 @@ export async function getSchoolData(): Promise<SchoolData> {
   const projectOptions = projectList
     .filter(
       (project) =>
+        !project.isSubject &&
         !subjectProjects.has(project.id) &&
         (project.status !== 'archived' || project.id === prepProject?.id),
     )

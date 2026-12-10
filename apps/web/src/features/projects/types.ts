@@ -30,6 +30,9 @@ export type Project = {
   taskCount: number
   doneCount: number
   nextDueOn: IsoDate | null
+  // Una materia de Escuela (no sale en Proyectos) y, en un proyecto de Escuela, de qué materia es.
+  isSubject?: boolean
+  subjectProjectId?: string | null
 }
 
 export const PROJECT_KIND_LABEL: Record<ProjectKind, string> = {

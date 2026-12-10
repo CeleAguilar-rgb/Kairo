@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'motion/react'
+import Link from 'next/link'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -128,6 +129,20 @@ export function SubjectsGrid({
             <span className={styles.next}>
               {nextAssignmentText(subject.id, assignments)}
             </span>
+            {subject.projects?.length ? (
+              <ul className={styles.projects} aria-label={`Proyectos de ${subject.name}`}>
+                {subject.projects.map((project) => (
+                  <li key={project.id}>
+                    <Link href={`/proyectos/${project.id}`} className={styles.project}>
+                      <span className={styles.projectName}>{project.name}</span>
+                      <span className={styles.projectCount}>
+                        {project.taskCount > 0 ? `${project.doneCount} de ${project.taskCount}` : 'Sin tareas'}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {confirming ? (
               <div
                 role="alertdialog"

@@ -269,5 +269,7 @@ export function toProject(detail: ProjectDetail): Project {
     taskCount: detail.taskCount,
     doneCount: detail.doneCount,
     nextDueOn: detail.nextDueOn,
+    isSubject: detail.isSubject,
+    subjectProjectId: detail.subjectProjectId,
   }
 }

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { PageEnter } from '@/components/layout/PageEnter'
 import { ProjectForm } from '@/features/projects'
-import { getProject } from '@/features/projects/api'
+import { getProject, listSubjectOptions } from '@/features/projects/api'
 import { coverKeyOf } from '@/features/projects/types'
 
 export const metadata: Metadata = { title: 'Editar proyecto' }
@@ -29,12 +29,16 @@ export default async function EditProjectPage({ params }: EditProjectPageProps) 
     objectives: project.objectives.map((objective) => ({ id: objective.id, text: objective.text })),
     links: project.links.map((link) => ({ title: link.title, url: link.url })),
     cover: coverKeyOf(project.coverPath),
+    subjectProjectId: project.subjectProjectId ?? null,
   }
+  // Una materia no pertenece a otra materia.
+  const subjects = project.isSubject ? [] : await listSubjectOptions()
 
   return (
     <PageEnter>
       <ProjectForm
         mode="edit"
+        subjects={subjects}
         projectId={project.id}
         initial={initial}
         initialCoverUrl={project.coverUrl}

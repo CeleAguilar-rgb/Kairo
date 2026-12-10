@@ -7,6 +7,7 @@ import { StorageService } from '../../common/storage/storage.service.js'
 import { TrashRegistry } from '../../common/trash/trash.registry.js'
 import type { TrashEntry, TrashSource } from '../../common/trash/trash.types.js'
 import { projectLinks, projectObjectives, projects } from '../../db/schema/projects.js'
+import { detailOf } from './projects.search.js'
 import { storagePathOf } from './projects.service.js'
 
 // Papelera de Proyectos (common/trash/trash.types.ts). Un proyecto es lo único que se manda a la papelera DESDE la
@@ -28,11 +29,11 @@ export class ProjectsTrash implements TrashSource, OnModuleInit {
 
   async list(userId: string): Promise<TrashEntry[]> {
     const rows = await this.db
-      .select({ id: projects.id, name: projects.name, kind: projects.kind, deletedAt: projects.deletedAt })
+      .select({ id: projects.id, name: projects.name, kind: projects.kind, isSubject: projects.isSubject, deletedAt: projects.deletedAt })
       .from(projects)
       .where(and(eq(projects.userId, userId), isNotNull(projects.deletedAt)))
-    // `detail` lleva el tipo de proyecto: el front dice "Materia" en vez de "Proyecto" si es de Escuela.
-    return rows.map((row) => ({ kind: 'project', id: row.id, group: 'project', name: row.name, detail: row.kind, amountCents: null, deletedAt: row.deletedAt!, parent: null }))
+    // `detail` lleva el tipo de proyecto: el front dice "Materia" en vez de "Proyecto" si es una materia.
+    return rows.map((row) => ({ kind: 'project', id: row.id, group: 'project', name: row.name, detail: detailOf(row), amountCents: null, deletedAt: row.deletedAt!, parent: null }))
   }
 
   trash(userId: string, _kind: TrashKind, id: string, at: Date) {

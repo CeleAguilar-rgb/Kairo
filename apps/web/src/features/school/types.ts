@@ -35,10 +35,14 @@ export type Subject = {
   color: SubjectColor
   classes: ClassSlot[]
   grades: SubjectGrades
+  // Los proyectos de Escuela que son de esta materia.
+  projects?: SubjectProject[]
 }
 
+export type SubjectProject = { id: string; name: string; doneCount: number; taskCount: number }
+
 // Lo que devuelve GET /v1/school/subjects: la materia sin sus clases.
-export type SubjectRecord = Omit<Subject, 'classes'>
+export type SubjectRecord = Omit<Subject, 'classes' | 'projects'>
 
 // El periodo (cuatrimestre, semestre…): sus fechas mandan la cuenta regresiva de "Antes de empezar" y
 // `prepProject` es el proyecto cuyas tareas son la lista de preparación.

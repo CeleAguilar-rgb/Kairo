@@ -63,8 +63,10 @@ export class ProjectsService {
     return this.detailOf(userId, project)
   }
 
-  async create(userId: string, input: ProjectInput) {
-    const project = await this.repository.createWithLists(userId, fieldsOf(input), input.objectives, input.links)
+  // `isSubject`: lo usa Escuela, cuyas materias son por dentro proyectos. No viene de la petición.
+  async create(userId: string, input: ProjectInput, { isSubject = false } = {}) {
+    if (input.subjectProjectId && input.kind === 'school') await this.assertSubject(userId, input.subjectProjectId)
+    const project = await this.repository.createWithLists(userId, { ...fieldsOf(input), isSubject }, input.objectives, input.links)
     return this.detailOf(userId, project)
   }
 
@@ -75,7 +77,11 @@ export class ProjectsService {
     const current = await this.repository.findOne(userId, id)
     if (!current) throw this.notFound()
     const previousStoragePath = storagePathOf(current.coverPath)
-    const project = await this.repository.updateWithLists(userId, id, fieldsOf(input), input.objectives, input.links)
+    const fields = fieldsOf(input)
+    // Una materia no cuelga de otra. La que ya tenía no se vuelve a revisar: puede estar en la papelera.
+    if (current.isSubject) fields.subjectProjectId = null
+    else if (fields.subjectProjectId && fields.subjectProjectId !== current.subjectProjectId) await this.assertSubject(userId, fields.subjectProjectId)
+    const project = await this.repository.updateWithLists(userId, id, fields, input.objectives, input.links)
     if (!project) throw this.notFound()
     if (previousStoragePath && previousStoragePath !== storagePathOf(project.coverPath)) {
       await this.storage.remove([previousStoragePath])
@@ -147,6 +153,11 @@ export class ProjectsService {
     return toObjective(row)
   }
 
+  private async assertSubject(userId: string, id: string) {
+    const subject = await this.repository.findOne(userId, id)
+    if (!subject?.isSubject) throw new BadRequestException({ code: 'SUBJECT_NOT_FOUND', message: 'No encontramos esa materia.' })
+  }
+
   private async detailOf(userId: string, project: ProjectRow) {
     const [objectives, links, base] = await Promise.all([
       this.repository.findObjectives(userId, project.id),
@@ -192,6 +203,8 @@ function fieldsOf(input: ProjectInput): ProjectFields {
     coverPath: coverPathOf(input.cover),
     startedOn: input.startedOn,
     goalOn: input.goalOn,
+    // Solo los de Escuela pueden ser de una materia.
+    subjectProjectId: input.kind === 'school' ? input.subjectProjectId : null,
   }
 }
 
@@ -207,6 +220,8 @@ function toProject(row: ProjectRow) {
     coverPath: row.coverPath,
     startedOn: row.startedOn,
     goalOn: row.goalOn,
+    isSubject: row.isSubject,
+    subjectProjectId: row.subjectProjectId,
   }
 }
 

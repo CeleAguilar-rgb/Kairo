@@ -34,7 +34,13 @@ export async function listProjects(): Promise<Project[]> {
 
 export async function listActiveProjects(): Promise<Project[]> {
   const projects = await listProjects()
-  return projects.filter((project) => project.status === 'active')
+  return projects.filter((project) => project.status === 'active' && !project.isSubject)
+}
+
+// Las materias, para el selector "¿De qué materia es?" del formulario.
+export async function listSubjectOptions(): Promise<{ id: string; name: string }[]> {
+  const projects = await listProjects()
+  return projects.filter((project) => project.isSubject).map(({ id, name }) => ({ id, name }))
 }
 
 // null si el proyecto no existe (la API responde 404; la página muestra "no encontrado").

@@ -30,7 +30,7 @@ export const KIND_ICON: Record<SearchKind, { d: string; tone: HitTone }> = {
   membership: { d: 'M4 7h16v10H4zM4 11h16', tone: 'warm' },
 }
 
-const PROJECT_KIND: Record<string, string> = { school: 'Escuela', work: 'Trabajo', personal: 'Personal' }
+const PROJECT_KIND: Record<string, string> = { school: 'Escuela', school_project: 'Escuela', work: 'Trabajo', personal: 'Personal' }
 
 // A dónde lleva cada resultado. Lo que no tiene ruta propia lleva a su sección.
 export function hitHref(hit: SearchHit): string {

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { PageEnter } from '@/components/layout/PageEnter'
 import { ProjectForm } from '@/features/projects'
+import { listSubjectOptions } from '@/features/projects/api'
 import { getMe } from '@/lib/account/api'
 import { todayIn } from '@/lib/dates'
 
@@ -29,7 +30,7 @@ export default async function NewProjectPage() {
 
   return (
     <PageEnter>
-      <ProjectForm mode="create" initial={initial} />
+      <ProjectForm mode="create" initial={initial} subjects={await listSubjectOptions()} />
     </PageEnter>
   )
 }
