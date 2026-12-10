@@ -120,6 +120,20 @@
       "when": 1796829043136,
       "tag": "0016_drop_writings",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796868234240,
+      "tag": "0017_membership_charges",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796869772175,
+      "tag": "0018_adjustment_kind",
+      "breakpoints": true
     }
   ]
 }

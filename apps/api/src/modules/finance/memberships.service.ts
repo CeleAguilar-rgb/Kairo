@@ -1,9 +1,12 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { FINANCE_CURRENCY, type CardInput, type MembershipInput } from '@kairo/shared'
+import { type CardInput, FALLBACK_CATEGORY_KEY, FINANCE_CURRENCY, type MembershipChargeStatus, type MembershipInput } from '@kairo/shared'
 import { CardsRepository } from './cards.repository.js'
+import { CategoriesRepository } from './categories.repository.js'
 import { toCard, toMembership } from './finance-mappers.js'
 import { encodeFinanceUndo } from './finance-undo.js'
+import { MembershipChargesRepository } from './membership-charges.repository.js'
 import { MembershipsRepository } from './memberships.repository.js'
+import { TransactionsRepository } from './transactions.repository.js'
 
 // Membresías y tarjetas. Las membresías con cobro salen en "Próximos pagos" de Inicio y en la Agenda: esas
 // pantallas leen `GET /finance/memberships` (records.controller.ts) y calculan el próximo cobro con el día.
@@ -12,7 +15,48 @@ export class MembershipsService {
   constructor(
     @Inject(MembershipsRepository) private readonly repository: MembershipsRepository,
     @Inject(CardsRepository) private readonly cardsRepository: CardsRepository,
+    @Inject(MembershipChargesRepository) private readonly chargesRepository: MembershipChargesRepository,
+    @Inject(CategoriesRepository) private readonly categoriesRepository: CategoriesRepository,
+    @Inject(TransactionsRepository) private readonly transactionsRepository: TransactionsRepository,
   ) {}
+
+  // Marca cómo quedó un cobro. Solo 'paid' deja un gasto (con la fecha del cobro); cualquier otro estado manda a
+  // la papelera el gasto que hubiera.
+  async setChargeStatus(userId: string, chargeId: string, status: MembershipChargeStatus) {
+    const found = await this.chargesRepository.findOne(userId, chargeId)
+    if (!found) throw new NotFoundException({ code: 'CHARGE_NOT_FOUND', message: 'No encontramos ese cobro.' })
+    const { charge, name, cardId, expenseId, expenseDeletedAt } = found
+
+    let transactionId = expenseId
+    if (status === 'paid') {
+      if (expenseId && expenseDeletedAt) await this.transactionsRepository.restore(userId, expenseId)
+      if (!expenseId) {
+        // En "Membresías", o en "Otros" si la persona la borró (decisión #40).
+        const category =
+          (await this.categoriesRepository.findByKey(userId, 'memberships')) ??
+          (await this.categoriesRepository.findByKey(userId, FALLBACK_CATEGORY_KEY))
+        const created = await this.transactionsRepository.createMembershipCharge(userId, charge.membershipId, {
+          kind: 'expense',
+          amountCents: charge.amountCents,
+          currency: charge.currency,
+          concept: name,
+          note: '',
+          occurredOn: charge.dueOn,
+          categoryId: category?.id ?? null,
+          cardId,
+          savingId: null,
+          debtId: null,
+          repeatMonthly: false,
+        })
+        transactionId = created.id
+      }
+    } else if (expenseId && !expenseDeletedAt) {
+      await this.transactionsRepository.softDelete(userId, expenseId)
+    }
+
+    await this.chargesRepository.setStatus(userId, chargeId, status, transactionId)
+    return { id: chargeId, status }
+  }
 
   // Crea una membresía (membershipId null) o edita una existente (incluida pausarla o retomarla). El próximo
   // cobro no se guarda: se calcula al leer con el día de cobro.

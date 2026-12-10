@@ -1,0 +1,70 @@
+import { Inject, Injectable } from '@nestjs/common'
+import type { MembershipChargeStatus } from '@kairo/shared'
+import { and, desc, eq, gte, isNull, or } from 'drizzle-orm'
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { DB } from '../../common/db/db.module.js'
+import { membershipCharges, memberships, transactions } from '../../db/schema/finance.js'
+
+type NewCharge = { membershipId: string; dueOn: string; amountCents: number; currency: string }
+
+// Lo que se devuelve de un cobro. Un 'paid' cuyo gasto ya no está (se borró o se limpió la quincena) vuelve a ser
+// 'pending': así la pantalla nunca dice "pagada" sin que haya un gasto. Si el gasto se recupera, vuelve a 'paid'.
+const toCharge = (row: { charge: typeof membershipCharges.$inferSelect; name: string; cardId: string | null; expenseId: string | null; expenseDeletedAt: Date | null }) => ({
+  id: row.charge.id,
+  membershipId: row.charge.membershipId,
+  name: row.name,
+  cardId: row.cardId,
+  dueOn: row.charge.dueOn,
+  amountCents: row.charge.amountCents,
+  currency: row.charge.currency,
+  status: row.charge.status === 'paid' && (row.expenseId === null || row.expenseDeletedAt !== null) ? ('pending' as const) : row.charge.status,
+})
+
+@Injectable()
+export class MembershipChargesRepository {
+  // @Inject() explícito: mismo motivo que en tasks.repository.ts.
+  constructor(@Inject(DB) private readonly db: PostgresJsDatabase) {}
+
+  private select() {
+    return this.db
+      .select({ charge: membershipCharges, name: memberships.name, cardId: memberships.cardId, expenseId: transactions.id, expenseDeletedAt: transactions.deletedAt })
+      .from(membershipCharges)
+      .innerJoin(memberships, and(eq(memberships.id, membershipCharges.membershipId), eq(memberships.userId, membershipCharges.userId)))
+      .leftJoin(transactions, and(eq(transactions.id, membershipCharges.transactionId), eq(transactions.userId, membershipCharges.userId)))
+  }
+
+  // Los cobros desde `since`, más los que sigan pendientes sin importar la fecha. Del más nuevo al más viejo.
+  async findRecent(userId: string, since: string) {
+    const rows = await this.select()
+      .where(
+        and(
+          eq(membershipCharges.userId, userId),
+          isNull(membershipCharges.deletedAt),
+          isNull(memberships.deletedAt),
+          or(gte(membershipCharges.dueOn, since), eq(membershipCharges.status, 'pending')),
+        ),
+      )
+      .orderBy(desc(membershipCharges.dueOn), desc(membershipCharges.createdAt))
+    return rows.map(toCharge)
+  }
+
+  // La fila completa (con su gasto, si tiene) para cambiarle el estado.
+  findOne(userId: string, id: string) {
+    return this.select()
+      .where(and(eq(membershipCharges.id, id), eq(membershipCharges.userId, userId), isNull(membershipCharges.deletedAt), isNull(memberships.deletedAt)))
+      .then((rows) => rows[0])
+  }
+
+  // false si ya existía el cobro de esa membresía ese día.
+  async createPending(userId: string, charge: NewCharge): Promise<boolean> {
+    const rows = await this.db.insert(membershipCharges).values({ userId, ...charge }).onConflictDoNothing().returning({ id: membershipCharges.id })
+    return rows.length > 0
+  }
+
+  async setStatus(userId: string, id: string, status: MembershipChargeStatus, transactionId: string | null) {
+    await this.db
+      .update(membershipCharges)
+      .set({ status, transactionId, updatedAt: new Date() })
+      .where(and(eq(membershipCharges.id, id), eq(membershipCharges.userId, userId)))
+  }
+}

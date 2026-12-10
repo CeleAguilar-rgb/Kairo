@@ -1,5 +1,6 @@
 'use client'
 
+import { periodOf, periodRange } from '@kairo/shared'
 import { motion } from 'motion/react'
 
 import { Card, CardHeader, CardLink, LineIcon } from '@/components/ui/Card'
@@ -8,17 +9,17 @@ import { formatMoney } from '@/lib/money'
 import { fadeUp, staggerList } from '@/lib/motion'
 
 import { cardLabel } from '../finance-utils'
-import type { Membership } from '../types'
+import type { BudgetRow, Membership } from '../types'
 
 import styles from './PaymentsCard.module.css'
 
 // Un cobro dentro de estos días se marca oscuro ("ya viene").
 const SOON_DAYS = 3
-const MAX_ROWS = 4
 
-// "Próximos pagos" de Inicio (Main.dc.html): membresías por fecha de cobro.
-export function PaymentsCard({ payments, today }: { payments: Membership[]; today: IsoDate }) {
-  const rows = payments.slice(0, MAX_ROWS)
+// "Próximos pagos" de Inicio (Main.dc.html): las membresías que se cobran en lo que queda de la quincena.
+export function PaymentsCard({ payments, budgets, today }: { payments: Membership[]; budgets: BudgetRow[]; today: IsoDate }) {
+  const lastDay = periodRange(periodOf(today)).to
+  const rows = payments.filter((payment) => payment.nextChargeOn <= lastDay)
 
   return (
     <Card as="section" className={styles.card} aria-labelledby="home-payments">
@@ -30,7 +31,7 @@ export function PaymentsCard({ payments, today }: { payments: Membership[]; toda
         action={<CardLink href="/finanzas/membresias">Ver membresías</CardLink>}
       />
       {rows.length === 0 ? (
-        <p className={styles.empty}>Sin cobros próximos. Agrega tus membresías en Finanzas.</p>
+        <p className={styles.empty}>No hay más cobros en esta quincena.</p>
       ) : (
         <motion.ul className={styles.list} variants={staggerList(0.06, 0.1)} initial="hidden" animate="show">
           {rows.map((payment) => {
@@ -56,6 +57,22 @@ export function PaymentsCard({ payments, today }: { payments: Membership[]; toda
           })}
         </motion.ul>
       )}
+      {budgets.length > 0 ? (
+        <div className={styles.budgets}>
+          <h3 className={styles.budgetsTitle}>Te queda esta quincena</h3>
+          <ul className={styles.budgetList}>
+            {budgets.map((row) => {
+              const left = (row.limitCents ?? 0) - row.spentCents
+              return (
+                <li key={row.category.id} className={styles.budget}>
+                  <span>{row.category.name}</span>
+                  <span className={left < 0 ? styles.over : styles.amount}>{left < 0 ? `Te pasaste ${formatMoney(-left)}` : formatMoney(left)}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
     </Card>
   )
 }

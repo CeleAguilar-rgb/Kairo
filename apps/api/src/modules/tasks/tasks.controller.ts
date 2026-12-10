@@ -50,6 +50,12 @@ export class TasksController {
     return this.tasksService.update(userId, taskId, body)
   }
 
+  // "Borrar hechas": todas las tareas hechas a la papelera. Va antes de ':id' para que "done" no se lea como un id.
+  @Delete('done')
+  removeDone(@CurrentUser() userId: string) {
+    return this.tasksService.deleteDone(userId)
+  }
+
   // DELETE manda a la papelera (conventions.md), nunca borra de verdad.
   @Delete(':id')
   @HttpCode(204)

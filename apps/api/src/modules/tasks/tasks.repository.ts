@@ -201,6 +201,33 @@ export class TasksRepository {
     })
   }
 
+  // Las tareas hechas (no las subtareas sueltas de una tarea pendiente) a la papelera, con sus subtareas.
+  async softDeleteDone(userId: string): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const deletedAt = new Date()
+      const parents = await tx
+        .update(tasks)
+        .set({ deletedAt })
+        .where(and(eq(tasks.userId, userId), eq(tasks.status, 'done'), isNull(tasks.parentTaskId), isNull(tasks.deletedAt)))
+        .returning({ id: tasks.id })
+      if (parents.length === 0) return 0
+      await tx
+        .update(tasks)
+        .set({ deletedAt })
+        .where(
+          and(
+            eq(tasks.userId, userId),
+            inArray(
+              tasks.parentTaskId,
+              parents.map((parent) => parent.id),
+            ),
+            isNull(tasks.deletedAt),
+          ),
+        )
+      return parents.length
+    })
+  }
+
   // Todas las tareas de un proyecto (con sus subtareas) a la papelera juntas, en una transacción: lo usa borrar
   // una materia de Escuela. Una subtarea no lleva el proyecto, solo su tarea padre, por eso se busca por padre.
   async softDeleteByProject(userId: string, projectId: string) {

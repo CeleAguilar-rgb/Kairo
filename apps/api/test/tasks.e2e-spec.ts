@@ -284,4 +284,25 @@ describe('Tasks (e2e)', () => {
         .expect(404)
     })
   })
+  describe('borrar hechas', () => {
+    it('manda a la papelera solo las hechas y solo las propias', async () => {
+      const send = (user: TestUser, body: object) => request(app.getHttpServer()).post('/v1/tasks').set(authHeader(user)).send(body).expect(201)
+      const titles = async (user: TestUser) => {
+        const res = await request(app.getHttpServer()).get('/v1/tasks').set(authHeader(user)).expect(200)
+        return (res.body as { title: string }[]).map((task) => task.title)
+      }
+      await send(userA, newTask({ title: 'Ya quedó', status: 'done' }))
+      await send(userA, newTask({ title: 'Falta' }))
+      await send(userB, newTask({ title: 'Hecha de otra persona', status: 'done' }))
+
+      const res = await request(app.getHttpServer()).delete('/v1/tasks/done').set(authHeader(userA)).expect(200)
+      expect(res.body.tasks).toBeGreaterThanOrEqual(1)
+      expect(await titles(userA)).not.toContain('Ya quedó')
+      expect(await titles(userA)).toContain('Falta')
+      expect(await titles(userB)).toContain('Hecha de otra persona')
+
+      const again = await request(app.getHttpServer()).delete('/v1/tasks/done').set(authHeader(userA)).expect(200)
+      expect(again.body).toEqual({ tasks: 0 })
+    })
+  })
 })

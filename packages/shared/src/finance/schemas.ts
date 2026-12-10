@@ -7,6 +7,7 @@ import {
   DEBT_KINDS,
   MAX_AMOUNT_CENTS,
   MEMBERSHIP_CADENCES,
+  MEMBERSHIP_CHARGE_STATUSES,
   MEMBERSHIP_STATUSES,
   TRANSACTION_KINDS,
 } from './constants'
@@ -215,6 +216,20 @@ export const financeUndoTokenSchema = z.string().min(1).max(4000)
 // "Limpiar finanzas" manda a la papelera los MOVIMIENTOS de una quincena (decisión #68): el cuerpo debe traer
 // `confirm: true` y la quincena (`AAAA-MM-1` o `AAAA-MM-2`), para que una llamada vacía o por error no borre nada.
 export const financePeriodSchema = z.string().regex(FINANCE_PERIOD_PATTERN)
-export const clearFinanceSchema = z.object({ confirm: z.literal(true), period: financePeriodSchema })
+// Qué se puede limpiar de una quincena. 'saving_debt' son los aportes, retiros y pagos de deuda; 'left' deja
+// "Te queda" en cero (incluido lo que traías de antes) con un ajuste.
+export const CLEAR_FINANCE_PARTS = ['income', 'expense', 'saving_debt', 'left'] as const
+export type ClearFinancePart = (typeof CLEAR_FINANCE_PARTS)[number]
+
+// Sin `parts` se limpia todo (como antes).
+export const clearFinanceSchema = z.object({
+  confirm: z.literal(true),
+  period: financePeriodSchema,
+  parts: z.array(z.enum(CLEAR_FINANCE_PARTS)).min(1).max(CLEAR_FINANCE_PARTS.length).optional(),
+})
 
 export type ClearFinanceInput = z.infer<typeof clearFinanceSchema>
+
+export const membershipChargeSchema = z.object({ status: z.enum(MEMBERSHIP_CHARGE_STATUSES) })
+
+export type MembershipChargeInput = z.infer<typeof membershipChargeSchema>

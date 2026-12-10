@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common'
+import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
 import {
   type DebtInput,
   debtSchema,
@@ -19,6 +19,15 @@ export class SavingsDebtsController {
   @Post('savings')
   createSaving(@CurrentUser() userId: string, @Body(new ZodValidationPipe(savingGoalSchema)) body: SavingGoalInput) {
     return this.savingsDebtsService.createSaving(userId, body)
+  }
+
+  @Patch('savings/:id')
+  updateSaving(
+    @CurrentUser() userId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(savingGoalSchema)) body: SavingGoalInput,
+  ) {
+    return this.savingsDebtsService.updateSaving(userId, id, body)
   }
 
   @Post('savings/:id/deposit')
@@ -47,6 +56,15 @@ export class SavingsDebtsController {
   @Post('debts')
   createDebt(@CurrentUser() userId: string, @Body(new ZodValidationPipe(debtSchema)) body: DebtInput) {
     return this.savingsDebtsService.createDebt(userId, body)
+  }
+
+  @Patch('debts/:id')
+  updateDebt(
+    @CurrentUser() userId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(debtSchema)) body: DebtInput,
+  ) {
+    return this.savingsDebtsService.updateDebt(userId, id, body)
   }
 
   @Post('debts/:id/pay')

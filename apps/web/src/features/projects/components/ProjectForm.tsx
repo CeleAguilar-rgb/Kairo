@@ -89,6 +89,14 @@ const FIELD_ID: Record<string, string> = {
 // El formulario de proyecto (ProyectoEditar.dc.html): crea o edita. Valida con el mismo esquema
 // que vuelve a usar la acción de servidor (packages/shared): aquí para avisar en el momento,
 // allá porque lo que llega del navegador nunca se da por bueno.
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www./, '')
+  } catch {
+    return ''
+  }
+}
+
 export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCounts }: ProjectFormProps) {
   const router = useRouter()
   const toast = useToast()
@@ -153,8 +161,10 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
   }
 
   const addLink = () => {
-    if (!linkTitle.trim() && !linkUrl.trim()) return
-    const parsed = projectLinkSchema.safeParse({ title: linkTitle, url: linkUrl.trim() })
+    const url = linkUrl.trim()
+    if (!linkTitle.trim() && !url) return
+    // Sin nombre, el enlace se llama como su sitio ("github.com").
+    const parsed = projectLinkSchema.safeParse({ title: linkTitle.trim() || hostOf(url), url })
     if (!parsed.success) {
       setLinkError(Object.values(fieldErrors(parsed.error.issues))[0] ?? 'Revisa el enlace.')
       return
@@ -453,18 +463,6 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
               ) : null}
               <div className={styles.linkInputs}>
                 <Input
-                  id="project-link-title"
-                  label="Nombre del enlace"
-                  value={linkTitle}
-                  maxLength={80}
-                  placeholder="Nombre, p. ej. Repositorio"
-                  onChange={(event) => {
-                    setLinkTitle(event.target.value)
-                    setLinkError('')
-                  }}
-                  onKeyDown={handleLinkKey}
-                />
-                <Input
                   id="project-link-url"
                   label="Dirección del enlace"
                   type="url"
@@ -473,6 +471,18 @@ export function ProjectForm({ mode, projectId, initial, initialCoverUrl, taskCou
                   error={linkError || undefined}
                   onChange={(event) => {
                     setLinkUrl(event.target.value)
+                    setLinkError('')
+                  }}
+                  onKeyDown={handleLinkKey}
+                />
+                <Input
+                  id="project-link-title"
+                  label="Nombre (opcional)"
+                  value={linkTitle}
+                  maxLength={80}
+                  placeholder="p. ej. Repositorio"
+                  onChange={(event) => {
+                    setLinkTitle(event.target.value)
                     setLinkError('')
                   }}
                   onKeyDown={handleLinkKey}

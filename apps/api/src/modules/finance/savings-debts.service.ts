@@ -34,6 +34,13 @@ export class SavingsDebtsService {
     return toSaving(row, 0)
   }
 
+  // Editar nombre, meta y fecha. Lo ahorrado no se toca: sale de los movimientos.
+  async updateSaving(userId: string, id: string, input: SavingGoalInput) {
+    const row = await this.savingsRepository.update(userId, id, { name: input.name, targetCents: input.targetCents, dueOn: input.dueOn })
+    if (!row) throw this.savingNotFound()
+    return { id: row.id }
+  }
+
   // "Aportar" y "Retirar": un movimiento a ese ahorro, de hoy (en la zona del perfil) y de la primera cuenta de
   // débito. No se puede retirar más de lo que hay.
   async moveSaving(userId: string, id: string, direction: 'deposit' | 'withdraw', input: MoneyAmountInput) {
@@ -85,6 +92,28 @@ export class SavingsDebtsService {
       nextPaymentOn: input.monthlyPaymentCents ? firstOfNextMonth(await this.todayOf(userId)) : null,
     })
     return toDebt(row, { paidCents: 0, lastPaymentOn: null })
+  }
+
+  // Editar la deuda. El total no puede quedar por debajo de lo ya pagado. Con pago por mes conserva la fecha del
+  // próximo pago que tenía (o pone el 1 del mes que viene si no tenía); sin él, no hay próximo pago.
+  async updateDebt(userId: string, id: string, input: DebtInput) {
+    const debt = await this.debtsRepository.findOne(userId, id)
+    if (!debt) throw this.debtNotFound()
+
+    const paid = await this.transactionsRepository.paidOf(userId, debt.id)
+    if (input.totalCents < paid) {
+      throw new BadRequestException({ code: 'DEBT_TOTAL_BELOW_PAID', message: `Ya pagaste ${formatMoney(paid)}: el total no puede ser menor.` })
+    }
+    const row = await this.debtsRepository.update(userId, id, {
+      name: input.name,
+      kind: input.kind,
+      totalCents: input.totalCents,
+      annualInterestPct: input.annualInterestPct,
+      monthlyPaymentCents: input.monthlyPaymentCents,
+      nextPaymentOn: input.monthlyPaymentCents ? (debt.nextPaymentOn ?? firstOfNextMonth(await this.todayOf(userId))) : null,
+    })
+    if (!row) throw this.debtNotFound()
+    return { id: row.id }
   }
 
   // "Registrar pago": si el monto pasa de lo que falta, se paga solo lo que falta; al llegar a cero la deuda

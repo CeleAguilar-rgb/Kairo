@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common'
-import { type CardInput, cardSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
+import { type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
 import { CurrentUser } from '../../auth/current-user.decorator.js'
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js'
 import { MembershipsService } from './memberships.service.js'
@@ -21,6 +21,15 @@ export class MembershipsController {
     @Body(new ZodValidationPipe(membershipSchema)) body: MembershipInput,
   ) {
     return this.membershipsService.save(userId, id, body)
+  }
+
+  @Patch('membership-charges/:id')
+  setChargeStatus(
+    @CurrentUser() userId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(membershipChargeSchema)) body: MembershipChargeInput,
+  ) {
+    return this.membershipsService.setChargeStatus(userId, id, body.status)
   }
 
   @Delete('memberships/:id')

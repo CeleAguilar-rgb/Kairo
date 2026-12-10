@@ -168,7 +168,7 @@ export class TransactionsRepository {
   async netBefore(userId: string, from: string): Promise<number> {
     const [row] = await this.db
       .select({
-        total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
+        total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
       })
       .from(transactions)
       .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), lt(transactions.occurredOn, from)))

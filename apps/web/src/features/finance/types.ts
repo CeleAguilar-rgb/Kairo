@@ -6,6 +6,7 @@ import type {
   CategoryKind,
   DebtKind,
   MembershipCadence,
+  MembershipChargeStatus,
   MembershipStatus,
   MonthKey,
   TransactionKind,
@@ -150,7 +151,19 @@ export type FinanceRecords = {
 }
 
 // Lo mínimo que leen Inicio, la Agenda y Membresías (`GET /finance/memberships`).
-export type MembershipsData = { cards: PaymentCard[]; memberships: MembershipRecord[] }
+export type MembershipsData = { cards: PaymentCard[]; memberships: MembershipRecord[]; charges: MembershipCharge[] }
+
+// Un cobro que ya llegó y cómo quedó. Solo 'paid' cuenta como gasto.
+export type MembershipCharge = {
+  id: string
+  membershipId: string
+  name: string
+  cardId: string | null
+  dueOn: IsoDate
+  amountCents: number
+  currency: string
+  status: MembershipChargeStatus
+}
 
 // --- Lo que arma api.ts para cada pantalla ----------------------------------------------------------
 
@@ -273,6 +286,7 @@ export type CardView = PaymentCard & {
 export type MembershipsView = {
   cards: CardView[]
   memberships: Membership[]
+  charges: MembershipCharge[]
   monthlyCents: number
   activeCount: number
 }

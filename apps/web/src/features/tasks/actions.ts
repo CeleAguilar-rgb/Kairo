@@ -78,6 +78,19 @@ export async function deleteTask(
   }
 }
 
+export async function deleteDoneTasks(): Promise<ActionResult<{ total: number }>> {
+  try {
+    const result = await api.delete<{ tasks: number }>('/tasks/done')
+    revalidatePath('/tareas')
+    revalidatePath('/proyectos', 'layout')
+    revalidatePath('/papelera')
+    revalidatePath('/')
+    return { total: result.tasks }
+  } catch (error) {
+    return toActionError(error, 'No pudimos borrar las tareas hechas.')
+  }
+}
+
 export async function restoreTask(
   taskId: string,
 ): Promise<ActionResult<{ task: Task }>> {

@@ -12,24 +12,34 @@ import { useToast } from '@/components/ui/Toast'
 import { fieldErrors } from '@/lib/form-errors'
 
 import { DEBT_KIND_LABEL, FINANCE_ICON } from '../finance-meta'
-import { parseMoneyInput, parsePercentInput } from '../finance-utils'
-import { createDebtAction, createSavingAction } from '../saving-actions'
+import { moneyInputText, parseMoneyInput, parsePercentInput } from '../finance-utils'
+import { createDebtAction, createSavingAction, updateDebtAction, updateSavingAction } from '../saving-actions'
+import type { DebtView, SavingView } from '../types'
 
 import styles from './FinanceForm.module.css'
 
 export type NewMoneyKind = 'saving' | 'debt'
 
+// Lo que se abre en el panel: uno nuevo (sin `saving` ni `debt`) o uno que se está editando.
+export type MoneyPanel = { kind: 'saving'; saving?: SavingView } | { kind: 'debt'; debt?: DebtView }
+
 type SavingDebtDrawerProps = {
   // null = cerrado.
-  kind: NewMoneyKind | null
+  panel: MoneyPanel | null
   onClose: () => void
 }
 
-export function SavingDebtDrawer({ kind, onClose }: SavingDebtDrawerProps) {
+const panelTitle = (panel: MoneyPanel | null) => {
+  if (panel?.kind === 'debt') return panel.debt ? 'Editar deuda' : 'Nueva deuda'
+  return panel?.kind === 'saving' && panel.saving ? 'Editar ahorro' : 'Nuevo ahorro'
+}
+
+export function SavingDebtDrawer({ panel, onClose }: SavingDebtDrawerProps) {
+  const itemId = panel?.kind === 'debt' ? panel.debt?.id : panel?.saving?.id
   return (
-    <Drawer open={kind !== null} onClose={onClose} title={kind === 'debt' ? 'Nueva deuda' : 'Nuevo ahorro'} hideTitle>
-      {/* Aparte a propósito: Drawer lo desmonta al cerrarse, así cada vez que se abre empieza vacío. */}
-      {kind ? <NewMoneyForm key={kind} kind={kind} onClose={onClose} /> : null}
+    <Drawer open={panel !== null} onClose={onClose} title={panelTitle(panel)} hideTitle>
+      {/* Aparte a propósito: Drawer lo desmonta al cerrarse, así cada vez que se abre empieza limpio. */}
+      {panel ? <NewMoneyForm key={itemId ?? panel.kind} panel={panel} title={panelTitle(panel)} onClose={onClose} /> : null}
     </Drawer>
   )
 }
@@ -41,17 +51,20 @@ function optionalMoney(text: string): { value: number | null; invalid: boolean }
   return { value, invalid: value === null }
 }
 
-function NewMoneyForm({ kind, onClose }: { kind: NewMoneyKind; onClose: () => void }) {
+function NewMoneyForm({ panel, title, onClose }: { panel: MoneyPanel; title: string; onClose: () => void }) {
   const toast = useToast()
   const [pending, startTransition] = useTransition()
-  const isDebt = kind === 'debt'
+  const isDebt = panel.kind === 'debt'
+  const saving = panel.kind === 'saving' ? panel.saving : undefined
+  const debt = panel.kind === 'debt' ? panel.debt : undefined
+  const editing = Boolean(saving ?? debt)
 
-  const [name, setName] = useState('')
-  const [amount, setAmount] = useState('')
-  const [dueOn, setDueOn] = useState('')
-  const [debtKind, setDebtKind] = useState<DebtKind>('person')
-  const [monthly, setMonthly] = useState('')
-  const [interest, setInterest] = useState('')
+  const [name, setName] = useState(saving?.name ?? debt?.name ?? '')
+  const [amount, setAmount] = useState(saving ? moneyInputText(saving.targetCents) : debt ? moneyInputText(debt.totalCents) : '')
+  const [dueOn, setDueOn] = useState<string>(saving?.dueOn ?? '')
+  const [debtKind, setDebtKind] = useState<DebtKind>(debt?.kind ?? 'person')
+  const [monthly, setMonthly] = useState(debt?.monthlyPaymentCents ? moneyInputText(debt.monthlyPaymentCents) : '')
+  const [interest, setInterest] = useState(debt?.annualInterestPct != null ? String(debt.annualInterestPct) : '')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const clearError = (field: string) => setErrors((current) => (current[field] ? { ...current, [field]: '' } : current))
@@ -81,13 +94,13 @@ function NewMoneyForm({ kind, onClose }: { kind: NewMoneyKind; onClose: () => vo
         return
       }
       startTransition(async () => {
-        const result = await createDebtAction(parsed.data)
+        const result = debt ? await updateDebtAction(debt.id, parsed.data) : await createDebtAction(parsed.data)
         if (!result.ok) {
           setErrors(result.errors)
           if (result.message) toast.show({ message: result.message, icon: 'info' })
           return
         }
-        toast.show({ message: 'Deuda guardada.', icon: 'check' })
+        toast.show({ message: debt ? 'Cambios guardados.' : 'Deuda guardada.', icon: 'check' })
         onClose()
       })
       return
@@ -102,13 +115,13 @@ function NewMoneyForm({ kind, onClose }: { kind: NewMoneyKind; onClose: () => vo
       return
     }
     startTransition(async () => {
-      const result = await createSavingAction(parsed.data)
+      const result = saving ? await updateSavingAction(saving.id, parsed.data) : await createSavingAction(parsed.data)
       if (!result.ok) {
         setErrors(result.errors)
         if (result.message) toast.show({ message: result.message, icon: 'info' })
         return
       }
-      toast.show({ message: 'Ahorro creado.', icon: 'check' })
+      toast.show({ message: saving ? 'Cambios guardados.' : 'Ahorro creado.', icon: 'check' })
       onClose()
     })
   }
@@ -118,7 +131,7 @@ function NewMoneyForm({ kind, onClose }: { kind: NewMoneyKind; onClose: () => vo
       <header className={styles.head}>
         {/* El título real (para lectores de pantalla) lo pone el Drawer; este es solo visual */}
         <p className={styles.heading} aria-hidden="true">
-          {isDebt ? 'Nueva deuda' : 'Nuevo ahorro'}
+          {title}
         </p>
         <button type="button" className={styles.close} aria-label="Cerrar sin guardar" onClick={onClose}>
           <LineIcon d={FINANCE_ICON.close} size={20} />
@@ -226,7 +239,7 @@ function NewMoneyForm({ kind, onClose }: { kind: NewMoneyKind; onClose: () => vo
           Cancelar
         </Button>
         <Button type="submit" className={styles.submit} disabled={pending}>
-          {isDebt ? 'Guardar deuda' : 'Crear ahorro'}
+          {editing ? 'Guardar cambios' : isDebt ? 'Guardar deuda' : 'Crear ahorro'}
         </Button>
       </footer>
     </form>

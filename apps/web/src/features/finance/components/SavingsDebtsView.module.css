@@ -91,7 +91,8 @@
   color: var(--text-muted);
 }
 
-.trash {
+.trash,
+.edit {
   all: unset;
   box-sizing: border-box;
   width: 36px;
@@ -107,12 +108,18 @@
     color var(--duration-base) var(--ease-out);
 }
 
+.edit:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
 .trash:hover {
   background: var(--danger-soft);
   color: var(--danger);
 }
 
-.trash:focus-visible {
+.trash:focus-visible,
+.edit:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

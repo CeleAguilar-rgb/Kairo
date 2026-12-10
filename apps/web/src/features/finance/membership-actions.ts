@@ -1,6 +1,6 @@
 'use server'
 
-import { cardSchema, financeIdSchema, membershipSchema } from '@kairo/shared'
+import { cardSchema, financeIdSchema, membershipChargeSchema, membershipSchema } from '@kairo/shared'
 import { revalidatePath } from 'next/cache'
 
 import { api } from '@/lib/api-client'
@@ -35,6 +35,22 @@ export async function saveMembershipAction(membershipId: string | null, raw: unk
     return { ok: true, id: record.id }
   } catch (error) {
     return apiFailure(error, 'No pudimos guardar la membresía. Intenta de nuevo.')
+  }
+}
+
+// Marca cómo quedó un cobro. Marcarlo pagado anota el gasto; quitarlo lo manda a la papelera.
+export async function setChargeStatusAction(chargeId: string, raw: unknown): Promise<FinanceActionResult> {
+  if (!financeIdSchema.safeParse(chargeId).success) return failure('No encontramos ese cobro.')
+  const parsed = membershipChargeSchema.safeParse({ status: raw })
+  if (!parsed.success) return failure('Elige un estado.')
+
+  try {
+    await api.patch(`/finance/membership-charges/${chargeId}`, parsed.data)
+    refresh()
+    revalidatePath('/papelera')
+    return { ok: true, id: chargeId }
+  } catch (error) {
+    return apiFailure(error, 'No pudimos cambiar el estado. Intenta de nuevo.')
   }
 }
 

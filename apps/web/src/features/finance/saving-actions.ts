@@ -47,6 +47,35 @@ export async function createDebtAction(raw: unknown): Promise<FinanceActionResul
   }
 }
 
+// Editar un ahorro (nombre, meta, fecha) o una deuda (todo lo del formulario). Lo ahorrado y lo pagado no cambian.
+export async function updateSavingAction(savingId: string, raw: unknown): Promise<FinanceActionResult> {
+  if (!financeIdSchema.safeParse(savingId).success) return failure('No encontramos ese ahorro.')
+  const parsed = savingGoalSchema.safeParse(raw)
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error.issues) }
+
+  try {
+    await api.patch(`/finance/savings/${savingId}`, parsed.data)
+    refresh()
+    return { ok: true, id: savingId }
+  } catch (error) {
+    return apiFailure(error, 'No pudimos guardar los cambios. Intenta de nuevo.')
+  }
+}
+
+export async function updateDebtAction(debtId: string, raw: unknown): Promise<FinanceActionResult> {
+  if (!financeIdSchema.safeParse(debtId).success) return failure('No encontramos esa deuda.')
+  const parsed = debtSchema.safeParse(raw)
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error.issues) }
+
+  try {
+    await api.patch(`/finance/debts/${debtId}`, parsed.data)
+    refresh()
+    return { ok: true, id: debtId }
+  } catch (error) {
+    return apiFailure(error, 'No pudimos guardar los cambios. Intenta de nuevo.')
+  }
+}
+
 // "Aportar" y "Retirar": un movimiento a ese ahorro. La API no deja retirar más de lo que hay.
 export async function moveSavingAction(savingId: string, direction: 'deposit' | 'withdraw', raw: unknown): Promise<FinanceActionResult> {
   if (!financeIdSchema.safeParse(savingId).success || (direction !== 'deposit' && direction !== 'withdraw')) return failure('No encontramos ese ahorro.')

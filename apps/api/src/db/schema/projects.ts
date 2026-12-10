@@ -3,7 +3,7 @@ import { boolean, check, date, integer, text, uuid } from 'drizzle-orm/pg-core'
 import { app, userColumns } from './_shared.js'
 
 export const projectKindEnum = app.enum('project_kind', ['work', 'personal', 'school'])
-export const projectStatusEnum = app.enum('project_status', ['active', 'paused', 'done', 'archived'])
+export const projectStatusEnum = app.enum('project_status', ['planned', 'active', 'paused', 'done', 'archived'])
 
 // Sexto módulo de Fase 1b (Proyectos va antes que Escuela, decisión #41). El avance, el conteo de tareas y la
 // próxima fecha NO son columnas: salen de las tareas del proyecto y los arma el Next.js de en medio (decisión

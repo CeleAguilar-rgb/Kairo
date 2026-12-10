@@ -4,7 +4,7 @@
 export const PROJECT_KINDS = ['work', 'personal', 'school'] as const
 // 'archived' (Archivado) está en el canvas del formulario (ProyectoEditar); el enum de
 // Postgres lo suma con su migración cuando se haga el módulo de proyectos en la API.
-export const PROJECT_STATUSES = ['active', 'paused', 'done', 'archived'] as const
+export const PROJECT_STATUSES = ['planned', 'active', 'paused', 'done', 'archived'] as const
 
 export type ProjectKind = (typeof PROJECT_KINDS)[number]
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number]

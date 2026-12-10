@@ -18,10 +18,11 @@ import type { IsoDate } from '@/lib/dates'
 import { EASE_OUT, PRESS, SPRING } from '@/lib/motion'
 import { useNarrowScreen } from '@/lib/use-narrow-screen'
 
-import { createTask, deleteTask, restoreTask, updateTaskNotes, updateTaskStatus } from '../actions'
+import { createTask, deleteDoneTasks, deleteTask, restoreTask, updateTaskNotes, updateTaskStatus } from '../actions'
 import { groupTasks, summarizePending } from '../grouping'
 import { STATUS_LABEL, type Task, type TaskStatus } from '../types'
 
+import { DoneNotice } from './DoneNotice'
 import { TaskBoard } from './TaskBoard'
 import { TaskDeleteDialog } from './TaskDeleteDialog'
 import { TaskDetailDrawer } from './TaskDetailDrawer'
@@ -260,6 +261,20 @@ export function TasksView({
     })
   }
 
+  // No es optimista: son muchas de golpe, así que la lista cambia cuando la API confirma.
+  function clearDone() {
+    startCreating(async () => {
+      const result = await deleteDoneTasks()
+      if ('error' in result) {
+        toast.show({ message: result.error, icon: 'info' })
+        return
+      }
+      setTasks((current) => current.filter((t) => t.status !== 'done'))
+      setOpenId(null)
+      toast.show({ message: `${result.total} ${result.total === 1 ? 'tarea hecha se movió' : 'tareas hechas se movieron'} a la papelera.`, icon: 'trash' })
+    })
+  }
+
   const pendingIn = (projectId: string) =>
     tasks.filter((t) => (projectId === NO_PROJECT ? !t.project : t.project?.id === projectId) && t.status !== 'done')
       .length
@@ -425,6 +440,8 @@ export function TasksView({
           />
         </motion.div>
       </section>
+
+      <DoneNotice done={tasks.length - pendingTotal} pending={isCreating} onClear={clearDone} />
 
       <div className={[styles.filters, responsive.hideOnPhone].join(' ')}>
         <ProjectFilter

@@ -26,6 +26,7 @@ import {
 } from '../finance-utils'
 import type { BudgetRow, FinanceSummary } from '../types'
 
+import { AdjustLeftButton } from './AdjustLeftButton'
 import { MovementRow } from './MovementRow'
 import styles from './SummaryView.module.css'
 
@@ -63,7 +64,7 @@ export function SummaryView({ summary, today }: SummaryViewProps) {
         sub={percentSpent === null ? 'Sin ingresos para comparar' : `${percentSpent}% de lo que entró`}
       />
       <Stat label="Apartado a ahorros" icon={FINANCE_ICON.saving} tone="saving" value={formatMoney(totals.savedCents)} sub={notes.saved} />
-      <Stat label="Te queda" icon={FINANCE_ICON.wallet} tone="left" value={formatMoney(totals.leftCents)} sub={notes.left} />
+      <Stat label="Te queda" icon={FINANCE_ICON.wallet} tone="left" value={formatMoney(totals.leftCents)} sub={notes.left} action={<AdjustLeftButton period={summary.period} leftCents={totals.leftCents} />} />
 
       <Panel className={styles.s7} aria-labelledby="fin-chart" gap="tight">
         <div className={styles.head}>
@@ -252,7 +253,7 @@ export function SummaryView({ summary, today }: SummaryViewProps) {
 type StatTone = 'income' | 'expense' | 'saving' | 'left'
 
 // Una de las cuatro cifras de arriba. "Te queda" es la tarjeta oscura (la destacada de la pantalla).
-function Stat({ label, icon, tone, value, sub }: { label: string; icon: string | string[]; tone: StatTone; value: string; sub: string }) {
+function Stat({ label, icon, tone, value, sub, action }: { label: string; icon: string | string[]; tone: StatTone; value: string; sub: string; action?: ReactNode }) {
   const inverted = tone === 'left'
   return (
     <motion.div className={styles.s3} variants={fadeUp}>
@@ -262,6 +263,7 @@ function Stat({ label, icon, tone, value, sub }: { label: string; icon: string |
             <LineIcon d={icon} />
           </span>
           <span className={inverted ? styles.statLabelInverted : styles.statLabel}>{label}</span>
+          {action}
         </div>
         <span className={styles.big}>{value}</span>
         <span className={inverted ? styles.statSubInverted : styles.hint}>{sub}</span>

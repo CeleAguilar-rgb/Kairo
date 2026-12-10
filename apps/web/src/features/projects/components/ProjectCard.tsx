@@ -37,6 +37,10 @@ export function ProjectCard({ project, nextText, overdue = false }: ProjectCardP
                 <rect x="6" y="5" width="4" height="14" rx="1" />
                 <rect x="14" y="5" width="4" height="14" rx="1" />
               </svg>
+            ) : project.status === 'planned' ? (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" strokeDasharray="4 4" />
+              </svg>
             ) : project.status === 'archived' ? (
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 7h18v4H3zM5 11v9h14v-9M10 15h4" />

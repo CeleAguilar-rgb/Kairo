@@ -316,11 +316,15 @@
   gap: var(--space-7);
 }
 
+/* Agregar un enlace: dirección, nombre y botón juntos en un solo recuadro */
 .linkInputs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) auto;
   align-items: end;
   gap: var(--space-4);
+  padding: var(--space-5);
+  border: 2px dashed var(--border-control);
+  border-radius: var(--radius-12);
 }
 
 @media (max-width: 720px) {

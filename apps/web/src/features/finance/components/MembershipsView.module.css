@@ -32,6 +32,11 @@
   min-width: 0;
 }
 
+.c12 {
+  grid-column: span 12;
+  min-width: 0;
+}
+
 .c8 {
   grid-column: span 8;
   min-width: 0;

@@ -4,6 +4,7 @@ import { AccountService } from '../../account/account.service.js'
 import { NotificationsService } from '../notifications/notifications.service.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { addDays, formatMoney, spentPerCategory, todayIn } from './finance-utils.js'
+import { MembershipChargesRepository } from './membership-charges.repository.js'
 import { MembershipsRepository } from './memberships.repository.js'
 import { SettingsRepository } from './settings.repository.js'
 import { TransactionsRepository } from './transactions.repository.js'
@@ -22,6 +23,7 @@ export class FinanceJobs {
     @Inject(SettingsRepository) private readonly settingsRepository: SettingsRepository,
     @Inject(AccountService) private readonly accountService: AccountService,
     @Inject(NotificationsService) private readonly notificationsService: NotificationsService,
+    @Inject(MembershipChargesRepository) private readonly chargesRepository: MembershipChargesRepository,
   ) {}
 
   async runDaily(now = new Date()) {
@@ -58,27 +60,16 @@ export class FinanceJobs {
     return { charged, upcoming, budget }
   }
 
-  // Decisión #40: el cobro de una membresía se anota solo como gasto el día que toca, en "Membresías" (o "Otros" si la
-  // persona la borró). Si ya se anotó (o se anotó y la persona lo borró), nada.
+  // El día que toca, el cobro de una membresía nace como pendiente: el gasto se anota cuando la persona lo marca
+  // pagado (memberships.service.ts). Si ya hay un cobro o un gasto de ese día, nada.
   private async chargeMembership(membership: Membership, today: string): Promise<boolean> {
     if (await this.transactionsRepository.hasMembershipCharge(membership.userId, membership.id, today)) return false
-    const category =
-      (await this.categoriesRepository.findByKey(membership.userId, 'memberships')) ??
-      (await this.categoriesRepository.findByKey(membership.userId, FALLBACK_CATEGORY_KEY))
-    await this.transactionsRepository.createMembershipCharge(membership.userId, membership.id, {
-      kind: 'expense',
+    return this.chargesRepository.createPending(membership.userId, {
+      membershipId: membership.id,
+      dueOn: today,
       amountCents: membership.amountCents,
       currency: membership.currency,
-      concept: membership.name,
-      note: '',
-      occurredOn: today,
-      categoryId: category?.id ?? null,
-      cardId: membership.cardId,
-      savingId: null,
-      debtId: null,
-      repeatMonthly: false,
     })
-    return true
   }
 
   private notifyTomorrowCharge(membership: Membership, tomorrow: string) {

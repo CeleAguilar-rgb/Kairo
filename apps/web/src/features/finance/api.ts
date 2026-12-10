@@ -10,6 +10,7 @@ import { getMockContext, type MockContext } from '@/lib/mock/context'
 
 import {
   budgetProgressText,
+  budgetRatio,
   budgetRows,
   budgetTotals,
   categoryShares,
@@ -34,6 +35,7 @@ import {
 } from './finance-utils'
 import { buildFinanceSeed } from './mock'
 import type {
+  BudgetRow,
   BudgetView,
   CardView,
   ChargeRow,
@@ -79,7 +81,7 @@ async function loadFinance(): Promise<{ world: FinanceRecords; ctx: MockContext 
 const loadMemberships = cache(async (): Promise<MembershipsData> => {
   if (DEMO_MODE) {
     const seed = buildFinanceSeed(await getMockContext())
-    return { cards: seed.cards, memberships: seed.memberships }
+    return { cards: seed.cards, memberships: seed.memberships, charges: [] }
   }
   return api.get<MembershipsData>('/finance/memberships')
 })
@@ -102,6 +104,16 @@ export async function listUpcomingPayments(): Promise<Membership[]> {
     .filter((record) => record.status === 'active')
     .map((record) => toMembership(record, cards, ctx.today))
     .sort((a, b) => a.nextChargeOn.localeCompare(b.nextChargeOn))
+}
+
+// Los presupuestos principales de la quincena en curso, para Inicio: hasta 3 categorías con límite, primero las que
+// más cerca van de gastarlo.
+export async function listMainBudgets(): Promise<BudgetRow[]> {
+  const { world, ctx } = await loadFinance()
+  return budgetRows(world.categories, transactionsOfPeriod(world.transactions, periodOf(ctx.today)))
+    .filter((row) => row.limitCents !== null && row.limitCents > 0)
+    .sort((a, b) => budgetRatio(b.spentCents, b.limitCents) - budgetRatio(a.spentCents, a.limitCents))
+    .slice(0, 3)
 }
 
 // Resumen: las cifras de la quincena, la gráfica de 12 quincenas y un vistazo de presupuesto, ahorros, deudas,
@@ -186,7 +198,7 @@ export async function getSavingsDebts(): Promise<SavingsDebtsView> {
 
 // Membresías y tarjetas: cada tarjeta con cuántas membresías activas paga y cuánto suman al mes.
 export async function getMemberships(): Promise<MembershipsView> {
-  const [{ cards: liveCards, memberships: records }, ctx] = await Promise.all([loadMemberships(), getMockContext()])
+  const [{ cards: liveCards, memberships: records, charges }, ctx] = await Promise.all([loadMemberships(), getMockContext()])
   const memberships = records
     .map((record) => toMembership(record, liveCards, ctx.today))
     .sort((a, b) => (a.status === b.status ? a.nextChargeOn.localeCompare(b.nextChargeOn) : a.status === 'active' ? -1 : 1))
@@ -200,6 +212,8 @@ export async function getMemberships(): Promise<MembershipsView> {
   return {
     cards,
     memberships,
+    // `?? []`: si la API desplegada todavía no manda los cobros, la pestaña sigue funcionando.
+    charges: charges ?? [],
     monthlyCents: active.reduce((sum, record) => sum + monthlyEquivalentCents(record), 0),
     activeCount: active.length,
   }

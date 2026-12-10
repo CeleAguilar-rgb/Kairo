@@ -75,10 +75,12 @@ function MovementForm({ transaction, today, view, onClose, onSaved, onDeleted }:
   const clearError = (field: string) => setErrors((current) => (current[field] ? { ...current, [field]: '' } : current))
 
   // "De ahorro" solo aparece al corregir un retiro; los retiros nuevos se hacen desde Ahorros y deudas.
-  const kinds: TransactionKind[] = kind === 'saving_withdrawal' ? [...TRANSACTION_FORM_KINDS, 'saving_withdrawal'] : [...TRANSACTION_FORM_KINDS]
+  // Un ajuste (de "Corregir" o de limpiar) se puede cambiar o borrar, pero no volverse otro tipo.
+  const kinds: TransactionKind[] =
+    kind === 'adjustment_in' || kind === 'adjustment_out' ? [kind] : kind === 'saving_withdrawal' ? [...TRANSACTION_FORM_KINDS, 'saving_withdrawal'] : [...TRANSACTION_FORM_KINDS]
   const categorized = kind === 'expense' || kind === 'income'
   const isSaving = kind === 'saving_deposit' || kind === 'saving_withdrawal'
-  const moneyIn = kind === 'income' || kind === 'saving_withdrawal'
+  const moneyIn = kind === 'income' || kind === 'saving_withdrawal' || kind === 'adjustment_in'
   const visibleCategories = categories.filter((category) => category.kind === (kind === 'income' ? 'income' : 'expense'))
 
   function pickKind(next: TransactionKind) {

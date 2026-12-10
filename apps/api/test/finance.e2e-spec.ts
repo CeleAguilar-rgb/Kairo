@@ -10,7 +10,7 @@ import { AppModule } from '../src/app.module.js'
 import { DB } from '../src/common/db/db.module.js'
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js'
 import { profiles } from '../src/db/schema/_shared.js'
-import { cards } from '../src/db/schema/finance.js'
+import { cards, membershipCharges } from '../src/db/schema/finance.js'
 import { createTestUser, deleteTestUser, type TestUser } from './helpers/test-users.js'
 
 function authHeader(user: TestUser) {
@@ -174,6 +174,94 @@ describe('Finanzas (e2e)', () => {
       const b = await records(userB)
       const idsA = new Set(a.categories.map((item) => item.id))
       expect(b.categories.some((item) => idsA.has(item.id))).toBe(false)
+    })
+  })
+
+  describe('editar ahorros y deudas', () => {
+    it('cambia nombre y montos sin tocar lo aportado ni lo pagado, y solo los propios', async () => {
+      const saving = await post(userA, '/v1/finance/savings', { name: 'Viaje', targetCents: 100_000, dueOn: null }).expect(201)
+      await post(userA, `/v1/finance/savings/${saving.body.id}/deposit`, { amountCents: 30_000 }).expect(201)
+      await patch(userA, `/v1/finance/savings/${saving.body.id}`, { name: 'Viaje a la playa', targetCents: 200_000, dueOn: '2027-03-01' }).expect(200)
+      const edited = (await records(userA)).savings.find((item) => item.id === saving.body.id)
+      expect(edited).toMatchObject({ name: 'Viaje a la playa', targetCents: 200_000, dueOn: '2027-03-01', savedCents: 30_000 })
+
+      const debtInput = { name: 'Laptop', kind: 'person', totalCents: 90_000, monthlyPaymentCents: 10_000, annualInterestPct: null }
+      const debt = await post(userA, '/v1/finance/debts', debtInput).expect(201)
+      await post(userA, `/v1/finance/debts/${debt.body.id}/pay`, { amountCents: 40_000 }).expect(201)
+      // No se puede dejar el total por debajo de lo ya pagado.
+      await patch(userA, `/v1/finance/debts/${debt.body.id}`, { ...debtInput, totalCents: 30_000 }).expect(400)
+      await patch(userA, `/v1/finance/debts/${debt.body.id}`, { ...debtInput, name: 'Laptop nueva', totalCents: 120_000, monthlyPaymentCents: null }).expect(200)
+      const after = (await records(userA)).debts.find((item) => item.id === debt.body.id)
+      expect(after).toMatchObject({ name: 'Laptop nueva', totalCents: 120_000, paidCents: 40_000, nextPaymentOn: null })
+
+      // Otra persona no puede editar los de Ana aunque conozca sus ids.
+      await patch(userB, `/v1/finance/savings/${saving.body.id}`, { name: 'Ajeno', targetCents: 1, dueOn: null }).expect(404)
+      await patch(userB, `/v1/finance/debts/${debt.body.id}`, debtInput).expect(404)
+
+      // Un id que no es de la persona (no existe) no se toca.
+      const missing = '00000000-0000-4000-8000-000000000000'
+      await patch(userA, `/v1/finance/savings/${missing}`, { name: 'X', targetCents: 1, dueOn: null }).expect(404)
+      await patch(userA, `/v1/finance/debts/${missing}`, debtInput).expect(404)
+    })
+  })
+
+  describe('ajustes de "Te queda"', () => {
+    it('mueven lo que queda sin ser ingreso ni gasto, y limpiar con "left" lo deja en cero', async () => {
+      const dining = await category(userB, 'dining')
+      await post(userB, '/v1/finance/transactions', newTransaction({ categoryId: dining.id, amountCents: 10_000, occurredOn: '1998-03-02' })).expect(201)
+      const adjust = await post(userB, '/v1/finance/transactions', newTransaction({ kind: 'adjustment_in', amountCents: 50_000, categoryId: dining.id, occurredOn: '1998-03-03' })).expect(201)
+      expect(adjust.body).toMatchObject({ kind: 'adjustment_in', categoryId: null })
+      // Lo que quedaba antes del 1 de abril de 1998 (nadie tiene nada más viejo en las pruebas).
+      expect((await records(userB, '1998-04-01')).openingBalanceCents).toBe(40_000)
+
+      const cleared = await post(userB, '/v1/finance/clear', { confirm: true, period: '1998-03-1', parts: ['expense', 'left'] }).expect(200)
+      expect(cleared.body).toEqual({ transactions: 2, adjusted: false })
+      expect((await records(userB, '1998-04-01')).openingBalanceCents).toBe(0)
+
+      // Con dinero traído de antes: se anota el ajuste que lo deja en cero.
+      await post(userB, '/v1/finance/transactions', newTransaction({ kind: 'adjustment_in', amountCents: 7_000, occurredOn: '1998-02-03' })).expect(201)
+      const zeroed = await post(userB, '/v1/finance/clear', { confirm: true, period: '1998-03-1', parts: ['left'] }).expect(200)
+      expect(zeroed.body).toEqual({ transactions: 0, adjusted: true })
+      expect((await records(userB, '1998-04-01')).openingBalanceCents).toBe(0)
+    })
+  })
+
+  describe('cobros de membresías', () => {
+    it('nacen pendientes; solo pagada anota el gasto, y quitarlo lo borra. Solo los propios', async () => {
+      const membership = await post(userA, '/v1/finance/memberships', newMembership({ name: 'Cine' })).expect(201)
+      const today = new Date().toISOString().slice(0, 10)
+      const [row] = await db
+        .insert(membershipCharges)
+        .values({ userId: userA.id, membershipId: membership.body.id, dueOn: today, amountCents: 19_900 })
+        .returning()
+      const url = `/v1/finance/membership-charges/${row!.id}`
+      const charge = async () => {
+        const res = await get(userA, '/v1/finance/memberships').expect(200)
+        return (res.body.charges as { id: string; status: string }[]).find((item) => item.id === row!.id)
+      }
+      const expenses = async () => (await records(userA)).transactions.filter((item) => (item as { membershipId?: string }).membershipId === membership.body.id)
+
+      expect((await charge())?.status).toBe('pending')
+      expect(await expenses()).toHaveLength(0)
+
+      await patch(userA, url, { status: 'paid' }).expect(200)
+      expect((await charge())?.status).toBe('paid')
+      expect(await expenses()).toHaveLength(1)
+
+      await patch(userA, url, { status: 'unpaid' }).expect(200)
+      expect(await expenses()).toHaveLength(0)
+
+      // Volver a pagada recupera el mismo gasto, sin duplicarlo. Si el gasto se borra, vuelve a pendiente.
+      await patch(userA, url, { status: 'paid' }).expect(200)
+      const [expense] = await expenses()
+      expect(await expenses()).toHaveLength(1)
+      await del(userA, `/v1/finance/transactions/${expense!.id}`).expect(200)
+      expect((await charge())?.status).toBe('pending')
+
+      await patch(userA, url, { status: 'regalada' }).expect(400)
+      await patch(userB, url, { status: 'cancelled' }).expect(404)
+      const theirs = await get(userB, '/v1/finance/memberships').expect(200)
+      expect((theirs.body.charges as { id: string }[]).some((item) => item.id === row!.id)).toBe(false)
     })
   })
 
@@ -636,7 +724,7 @@ describe('Finanzas (e2e)', () => {
 
     it('GET /finance/memberships devuelve exactamente la forma de MembershipsData', async () => {
       const res = await get(userA, '/v1/finance/memberships').expect(200)
-      expect(keys(res.body)).toEqual(['cards', 'memberships'])
+      expect(keys(res.body)).toEqual(['cards', 'charges', 'memberships'])
       expect(keys(res.body.memberships[0])).toEqual([
         'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'status',
       ])
@@ -696,6 +784,19 @@ describe('Finanzas (e2e)', () => {
       // Si ya no queda nada, no pasa nada.
       const again = await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-02-2' }).expect(200)
       expect(again.body).toEqual({ transactions: 0 })
+    })
+
+    it('con "parts" solo limpia lo marcado: los gastos se van y los ingresos se quedan', async () => {
+      const dining = await category(userA, 'dining')
+      const salary = await category(userA, 'salary')
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId: dining.id, occurredOn: '2027-05-03' })).expect(201)
+      await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'income', categoryId: salary.id, occurredOn: '2027-05-04' })).expect(201)
+      await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-05-1', parts: [] }).expect(400)
+      await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-05-1', parts: ['todo'] }).expect(400)
+      const cleared = await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-05-1', parts: ['expense'] }).expect(200)
+      expect(cleared.body).toEqual({ transactions: 1 })
+      const rest = await post(userA, '/v1/finance/clear', { confirm: true, period: '2027-05-1' }).expect(200)
+      expect(rest.body).toEqual({ transactions: 1 })
     })
   })
 

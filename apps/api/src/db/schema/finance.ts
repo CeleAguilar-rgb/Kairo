@@ -7,10 +7,11 @@ export const cardColorEnum = app.enum('card_color', ['ink', 'lavender', 'sand', 
 export const categoryKindEnum = app.enum('category_kind', ['expense', 'income'])
 export const categoryColorEnum = app.enum('category_color', ['lavender', 'lavender_soft', 'sand', 'peach', 'cream'])
 export const categoryIconEnum = app.enum('category_icon', ['cart', 'food', 'car', 'card', 'star', 'heart', 'dots', 'tag', 'income', 'gift'])
-export const transactionKindEnum = app.enum('transaction_kind', ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment'])
+export const transactionKindEnum = app.enum('transaction_kind', ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment', 'adjustment_in', 'adjustment_out'])
 export const debtKindEnum = app.enum('debt_kind', ['person', 'card', 'loan', 'other'])
 export const membershipCadenceEnum = app.enum('membership_cadence', ['monthly', 'yearly', 'weekly'])
 export const membershipStatusEnum = app.enum('membership_status', ['active', 'paused'])
+export const membershipChargeStatusEnum = app.enum('membership_charge_status', ['pending', 'paid', 'unpaid', 'cancelled'])
 
 // Quinto módulo de Fase 1b. Todo el dinero va en centavos enteros (regla 7 de CLAUDE.md): bigint porque un
 // monto puede pasar de los 2,100 millones de centavos que caben en un integer (el tope de la app son 10,000
@@ -179,4 +180,28 @@ export const financeSettings = app
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   })
+  .enableRLS()
+
+// Cada cobro de una membresía y cómo quedó. El día que toca nace 'pending'; solo al marcarlo 'paid' se anota el
+// gasto (`transaction_id`). Uno por membresía y día: correr la tarea dos veces no lo duplica.
+export const membershipCharges = app
+  .table(
+    'membership_charges',
+    {
+      ...userColumns,
+      membershipId: uuid('membership_id')
+        .notNull()
+        .references(() => memberships.id, { onDelete: 'cascade' }),
+      dueOn: date('due_on', { mode: 'string' }).notNull(),
+      amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+      currency: text('currency').notNull().default('MXN'),
+      status: membershipChargeStatusEnum('status').notNull().default('pending'),
+      transactionId: uuid('transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+    },
+    (table) => [
+      uniqueIndex('membership_charges_membership_day_uq').on(table.membershipId, table.dueOn),
+      index('membership_charges_user_date_idx').on(table.userId, table.dueOn),
+      check('membership_charges_amount_positive', sql`${table.amountCents} > 0`),
+    ],
+  )
   .enableRLS()

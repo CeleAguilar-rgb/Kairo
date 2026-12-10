@@ -175,14 +175,18 @@ export function totalsOf(transactions: Transaction[]): MonthTotals {
   let expenseCents = 0
   let savedCents = 0
   let debtPaidCents = 0
+  // Los ajustes solo mueven "Te queda".
+  let adjustedCents = 0
   for (const transaction of transactions) {
     if (transaction.kind === 'income') incomeCents += transaction.amountCents
     else if (transaction.kind === 'expense') expenseCents += transaction.amountCents
     else if (transaction.kind === 'saving_deposit') savedCents += transaction.amountCents
     else if (transaction.kind === 'saving_withdrawal') savedCents -= transaction.amountCents
+    else if (transaction.kind === 'adjustment_in') adjustedCents += transaction.amountCents
+    else if (transaction.kind === 'adjustment_out') adjustedCents -= transaction.amountCents
     else debtPaidCents += transaction.amountCents
   }
-  return { incomeCents, expenseCents, savedCents, debtPaidCents, carriedCents: 0, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents }
+  return { incomeCents, expenseCents, savedCents, debtPaidCents, carriedCents: 0, leftCents: incomeCents - expenseCents - savedCents - debtPaidCents + adjustedCents }
 }
 
 // Lo que pasa a `period` de las quincenas anteriores (decisión #65, ahora por quincena #68): lo que quedaba antes
@@ -310,7 +314,7 @@ export function categoryShares(rows: BudgetRow[]): CategoryShare[] {
 
 export function periodBars(window: PeriodKey[], transactions: Transaction[], selected: PeriodKey): PeriodBar[] {
   return window.map((period) => {
-    const totals = totalsOf(transactionsOfPeriod(transactions, period))
+    const totals = totalsOf((transactionsOfPeriod(transactions, period)).filter((item) => !isAdjustment(item)))
     return { period, label: periodShortLabel(period), incomeCents: totals.incomeCents, expenseCents: totals.expenseCents, leftCents: totals.leftCents, selected: period === selected }
   })
 }
@@ -452,7 +456,7 @@ export function incomeSourcesText(transactions: Transaction[], categories: Categ
     .sort((a, b) => b[1] - a[1])
     .map(([id]) => categories.find((category) => category.id === id)?.name)
     .filter((name): name is string => Boolean(name))
-  if (names.length === 0) return 'Sin ingresos este mes'
+  if (names.length === 0) return 'Sin ingresos esta quincena'
   if (names.length === 1) return names[0]
   if (names.length === 2) return `${names[0]} y ${names[1].toLowerCase()}`
   return `${names[0]}, ${names[1].toLowerCase()} y más`
@@ -464,7 +468,7 @@ export function savedTargetsText(transactions: Transaction[], savings: SavingGoa
   for (const transaction of transactions) {
     if (transaction.kind === 'saving_deposit' && transaction.savingId) ids.add(transaction.savingId)
   }
-  if (ids.size === 0) return 'Nada apartado este mes'
+  if (ids.size === 0) return 'Nada apartado esta quincena'
   if (ids.size === 1) return savings.find((goal) => goal.id === [...ids][0])?.name ?? '1 ahorro'
   return `${ids.size} ahorros`
 }
@@ -534,6 +538,8 @@ export function categoryOf(transaction: Transaction, categories: Category[]): Ca
   return categories.find((category) => category.id === transaction.categoryId) ?? null
 }
 
+export const isAdjustment = (transaction: Transaction) => transaction.kind === 'adjustment_in' || transaction.kind === 'adjustment_out'
+
 // El nombre del movimiento: lo que se escribió o, si se dejó vacío, su categoría.
 export function movementTitle(transaction: Transaction, lookup: FinanceLookup): string {
   if (transaction.concept) return transaction.concept
@@ -541,6 +547,7 @@ export function movementTitle(transaction: Transaction, lookup: FinanceLookup): 
   if (category) return category.name
   if (transaction.kind === 'saving_deposit') return 'Ahorro'
   if (transaction.kind === 'saving_withdrawal') return 'Retiro de ahorro'
+  if (isAdjustment(transaction)) return 'Ajuste'
   return 'Pago de deuda'
 }
 
@@ -556,7 +563,7 @@ export function movementSub(transaction: Transaction, lookup: FinanceLookup, tod
   const category = categoryOf(transaction, lookup.categories)
   const label =
     category?.name ??
-    (transaction.kind === 'saving_deposit' ? 'Ahorro' : transaction.kind === 'saving_withdrawal' ? 'Retiro de ahorro' : 'Deuda')
+    (transaction.kind === 'saving_deposit' ? 'Ahorro' : transaction.kind === 'saving_withdrawal' ? 'Retiro de ahorro' : isAdjustment(transaction) ? 'Ajuste' : 'Deuda')
   const card = lookup.cards.find((item) => item.id === transaction.cardId)
   const parts = [label]
   if (card) parts.push(transaction.kind === 'debt_payment' ? `desde ${cardLabel(card)}` : cardLabel(card))
@@ -606,6 +613,7 @@ export function inOutTotals(transactions: Transaction[]) {
   let inCents = 0
   let outCents = 0
   for (const transaction of transactions) {
+    if (isAdjustment(transaction)) continue
     if (isIncoming(transaction)) inCents += transaction.amountCents
     else outCents += transaction.amountCents
   }

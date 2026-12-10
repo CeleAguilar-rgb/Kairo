@@ -40,6 +40,7 @@ export const PROJECT_KIND_LABEL: Record<ProjectKind, string> = {
 
 export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   active: 'Activo',
+  planned: 'Por empezar',
   paused: 'En pausa',
   done: 'Terminado',
   archived: 'Archivado',

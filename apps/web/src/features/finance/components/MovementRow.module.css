@@ -138,3 +138,10 @@ div.row {
     text-overflow: clip;
   }
 }
+
+/* Ajuste de "Te queda": ni ingreso ni gasto */
+.kind_adjustment_in,
+.kind_adjustment_out {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}

@@ -67,7 +67,7 @@ export function hitSub(hit: SearchHit): string {
     case 'goal':
       return ['Meta', day ? `para el ${day}` : null].filter(Boolean).join(' · ')
     case 'transaction': {
-      const sign = hit.detail === 'income' ? '+' : '−'
+      const sign = hit.detail === 'income' || hit.detail === 'adjustment_in' ? '+' : '−'
       return ['Movimiento', hit.amountCents === null ? null : `${sign}${formatMoney(hit.amountCents)}`, day].filter(Boolean).join(' · ')
     }
     case 'membership':

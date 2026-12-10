@@ -23,14 +23,14 @@ import type { DebtView, SavingView, SavingsDebtsView as SavingsDebtsData } from 
 
 import { ConfirmRow } from './ConfirmRow'
 import { FinanceToolbar } from './FinanceToolbar'
-import { SavingDebtDrawer, type NewMoneyKind } from './SavingDebtDrawer'
+import { SavingDebtDrawer, type MoneyPanel } from './SavingDebtDrawer'
 import styles from './SavingsDebtsView.module.css'
 
 // Ahorros y deudas (FinAhorros.dc.html): dos listas lado a lado. Cada ahorro y cada deuda muestra su avance, que
 // se calcula de los movimientos: aportar, retirar y pagar crean un movimiento, no cambian un saldo.
 export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
   const calm = useCalmEntry()
-  const [drawer, setDrawer] = useState<NewMoneyKind | null>(null)
+  const [drawer, setDrawer] = useState<MoneyPanel | null>(null)
   // Lo que se está por borrar (la pregunta sale dentro de su tarjeta).
   const [confirming, setConfirming] = useState<string | null>(null)
 
@@ -51,7 +51,7 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
                 </h2>
                 <span className={styles.hint}>Llevas {formatMoney(view.savedTotalCents)} guardado</span>
               </div>
-              <Button variant="ghost" onClick={() => setDrawer('saving')}>
+              <Button variant="ghost" onClick={() => setDrawer({ kind: 'saving' })}>
                 <LineIcon d={FINANCE_ICON.plus} size={14} strokeWidth={2.2} />
                 Nuevo ahorro
               </Button>
@@ -61,7 +61,7 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
               <p className={styles.empty}>Todavía no tienes ahorros. Crea uno con su meta y ve cuánto te falta.</p>
             ) : (
               view.savings.map((goal) => (
-                <SavingCard key={goal.id} goal={goal} confirming={confirming === goal.id} onAskDelete={() => setConfirming(goal.id)} onCancel={() => setConfirming(null)} />
+                <SavingCard key={goal.id} goal={goal} onEdit={() => setDrawer({ kind: 'saving', saving: goal })} confirming={confirming === goal.id} onAskDelete={() => setConfirming(goal.id)} onCancel={() => setConfirming(null)} />
               ))
             )}
           </Card>
@@ -76,7 +76,7 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
                 </h2>
                 <span className={styles.hint}>{view.debtLeftCents > 0 ? `Te faltan ${formatMoney(view.debtLeftCents)} por pagar` : 'No debes nada por ahora'}</span>
               </div>
-              <Button variant="ghost" onClick={() => setDrawer('debt')}>
+              <Button variant="ghost" onClick={() => setDrawer({ kind: 'debt' })}>
                 <LineIcon d={FINANCE_ICON.plus} size={14} strokeWidth={2.2} />
                 Nueva deuda
               </Button>
@@ -84,14 +84,14 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
 
             {view.debts.length === 0 ? <p className={styles.empty}>Sin deudas. Si algún día debes algo, anótalo aquí y llévale la cuenta.</p> : null}
             {openDebts.map((debt) => (
-              <DebtCard key={debt.id} debt={debt} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
+              <DebtCard key={debt.id} debt={debt} onEdit={() => setDrawer({ kind: 'debt', debt })} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
             ))}
 
             {paidDebts.length > 0 ? (
               <>
                 <h3 className={styles.subtitle}>Pagadas</h3>
                 {paidDebts.map((debt) => (
-                  <DebtCard key={debt.id} debt={debt} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
+                  <DebtCard key={debt.id} debt={debt} onEdit={() => setDrawer({ kind: 'debt', debt })} confirming={confirming === debt.id} onAskDelete={() => setConfirming(debt.id)} onCancel={() => setConfirming(null)} />
                 ))}
               </>
             ) : null}
@@ -99,13 +99,14 @@ export function SavingsDebtsView({ view }: { view: SavingsDebtsData }) {
         </motion.div>
       </motion.div>
 
-      <SavingDebtDrawer kind={drawer} onClose={() => setDrawer(null)} />
+      <SavingDebtDrawer panel={drawer} onClose={() => setDrawer(null)} />
     </>
   )
 }
 
 type CardActionProps = {
   confirming: boolean
+  onEdit: () => void
   onAskDelete: () => void
   onCancel: () => void
 }
@@ -118,7 +119,7 @@ function useMoneyField() {
   return { text, setText, error, setError, pending, startTransition }
 }
 
-function SavingCard({ goal, confirming, onAskDelete, onCancel }: CardActionProps & { goal: SavingView }) {
+function SavingCard({ goal, confirming, onEdit, onAskDelete, onCancel }: CardActionProps & { goal: SavingView }) {
   const toast = useToast()
   const field = useMoneyField()
   const ratio = progressRatio(goal.savedCents, goal.targetCents)
@@ -153,6 +154,9 @@ function SavingCard({ goal, confirming, onAskDelete, onCancel }: CardActionProps
         </div>
         <div className={styles.itemSide}>
           <span className={styles.percent}>{Math.round(ratio * 100)}%</span>
+          <button type="button" className={styles.edit} aria-label={`Editar ${goal.name}`} title="Editar" onClick={onEdit}>
+            <LineIcon d={['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4']} size={16} />
+          </button>
           <button type="button" className={styles.trash} aria-label={`Borrar ${goal.name}`} onClick={onAskDelete}>
             <LineIcon d={FINANCE_ICON.trash} size={16} />
           </button>
@@ -213,7 +217,7 @@ function SavingCard({ goal, confirming, onAskDelete, onCancel }: CardActionProps
   )
 }
 
-function DebtCard({ debt, confirming, onAskDelete, onCancel }: CardActionProps & { debt: DebtView }) {
+function DebtCard({ debt, confirming, onEdit, onAskDelete, onCancel }: CardActionProps & { debt: DebtView }) {
   const toast = useToast()
   const field = useMoneyField()
   const ratio = progressRatio(debt.paidCents, debt.totalCents)
@@ -258,6 +262,9 @@ function DebtCard({ debt, confirming, onAskDelete, onCancel }: CardActionProps &
             <span className={styles.leftAmount}>{formatMoney(debt.leftCents)}</span>
             <span className={styles.hint}>restan</span>
           </span>
+          <button type="button" className={styles.edit} aria-label={`Editar ${debt.name}`} title="Editar" onClick={onEdit}>
+            <LineIcon d={['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4']} size={16} />
+          </button>
           <button type="button" className={styles.trash} aria-label={`Borrar ${debt.name}`} onClick={onAskDelete}>
             <LineIcon d={FINANCE_ICON.trash} size={16} />
           </button>

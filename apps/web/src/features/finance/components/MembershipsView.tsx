@@ -20,6 +20,7 @@ import { deleteCardAction } from '../membership-actions'
 import { undoFinanceAction } from '../transaction-actions'
 import type { CardView, Membership, MembershipsView as MembershipsData } from '../types'
 
+import { ChargesList } from './ChargesList'
 import colors from './FinanceColors.module.css'
 import { FinanceToolbar } from './FinanceToolbar'
 import { MembershipDrawer, type MembershipPanel } from './MembershipDrawer'
@@ -138,6 +139,9 @@ export function MembershipsView({ view, today }: { view: MembershipsData; today:
               </div>
             )}
           </Card>
+        </motion.div>
+        <motion.div className={styles.c12} variants={fadeUp}>
+          <ChargesList charges={view.charges} />
         </motion.div>
       </motion.div>
 

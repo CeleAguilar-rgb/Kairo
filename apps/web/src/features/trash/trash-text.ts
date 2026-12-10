@@ -62,7 +62,7 @@ export function daysLeft(deletedAt: string, now: Date): number {
 function whatItIs(item: TrashItem): string {
   let label = KIND_NAME[item.kind][0]
   if (item.kind === 'project' && item.detail === 'school') label = 'Materia'
-  if (item.kind === 'transaction') label = item.detail === 'income' ? 'Ingreso' : 'Gasto'
+  if (item.kind === 'transaction') label = item.detail === 'income' ? 'Ingreso' : item.detail?.startsWith('adjustment') ? 'Ajuste' : 'Gasto'
   if ((item.kind === 'membership' || item.kind === 'card') && item.detail) label = `${label} · ••${item.detail}`
   const contents = contentsText(item)
   return contents ? `${label} con ${contents}` : label

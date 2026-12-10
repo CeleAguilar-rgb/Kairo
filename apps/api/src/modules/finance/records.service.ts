@@ -4,6 +4,7 @@ import { CardsRepository } from './cards.repository.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
 import { toCard, toCategory, toDebt, toMembership, toSaving, toTransaction } from './finance-mappers.js'
+import { MembershipChargesRepository } from './membership-charges.repository.js'
 import { MembershipsRepository } from './memberships.repository.js'
 import { SavingsRepository } from './savings.repository.js'
 import { SettingsRepository } from './settings.repository.js'
@@ -23,6 +24,7 @@ export class RecordsService {
     @Inject(DebtsRepository) private readonly debtsRepository: DebtsRepository,
     @Inject(MembershipsRepository) private readonly membershipsRepository: MembershipsRepository,
     @Inject(SettingsRepository) private readonly settingsRepository: SettingsRepository,
+    @Inject(MembershipChargesRepository) private readonly chargesRepository: MembershipChargesRepository,
   ) {}
 
   // Todo lo que necesitan las cinco pestañas. `from` es el primer día que interesa de los movimientos (el
@@ -71,9 +73,14 @@ export class RecordsService {
   }
 
   // Lo mínimo que leen Inicio ("Próximos pagos"), la Agenda y la pestaña Membresías: las membresías (activas y
-  // en pausa) y las tarjetas con las que se pagan.
+  // en pausa), las tarjetas con las que se pagan y los cobros de los últimos 60 días (más los pendientes).
   async getMemberships(userId: string) {
-    const [cards, memberships] = await Promise.all([this.cardsRepository.findLive(userId), this.membershipsRepository.findLive(userId)])
-    return { cards: cards.map(toCard), memberships: memberships.map(toMembership) }
+    const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const [cards, memberships, charges] = await Promise.all([
+      this.cardsRepository.findLive(userId),
+      this.membershipsRepository.findLive(userId),
+      this.chargesRepository.findRecent(userId, since),
+    ])
+    return { cards: cards.map(toCard), memberships: memberships.map(toMembership), charges }
   }
 }

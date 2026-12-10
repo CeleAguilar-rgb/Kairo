@@ -41,10 +41,12 @@ export const TRANSACTION_KIND_LABEL: Record<TransactionKind, string> = {
   saving_deposit: 'A ahorro',
   saving_withdrawal: 'De ahorro',
   debt_payment: 'Pago deuda',
+  adjustment_in: 'Ajuste',
+  adjustment_out: 'Ajuste',
 }
 
 // Los tipos que entran dinero a tu bolsillo (el resto sale o se aparta).
-export const INCOMING_KINDS: readonly TransactionKind[] = ['income', 'saving_withdrawal']
+export const INCOMING_KINDS: readonly TransactionKind[] = ['income', 'saving_withdrawal', 'adjustment_in']
 
 export const CADENCE_LABEL: Record<MembershipCadence, string> = {
   monthly: 'Mensual',

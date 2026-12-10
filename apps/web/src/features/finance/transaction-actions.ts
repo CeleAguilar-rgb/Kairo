@@ -1,13 +1,24 @@
 'use server'
 
-import { financeIdSchema, financePeriodSchema, financeUndoTokenSchema, quickExpenseSchema, transactionSchema } from '@kairo/shared'
+import {
+  type ClearFinancePart,
+  financeIdSchema,
+  financePeriodSchema,
+  financeUndoTokenSchema,
+  MAX_AMOUNT_CENTS,
+  periodRange,
+  quickExpenseSchema,
+  transactionSchema,
+} from '@kairo/shared'
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 
 import { api } from '@/lib/api-client'
 import { fieldErrors } from '@/lib/form-errors'
 
 import { apiFailure } from './action-errors'
 import { failure, type FinanceActionResult } from './action-result'
+import { getFinancePeriod, getFinanceSummary } from './api'
 import type { FinanceRecords, Transaction } from './types'
 
 // Las acciones de Movimientos. Una Server Action es un endpoint público: lo que llega NO se confía, se vuelve a
@@ -86,16 +97,48 @@ export async function undoFinanceAction(token: string): Promise<FinanceActionRes
   }
 }
 
+// "Corregir lo que te queda": la persona dice cuánto tiene de verdad y la diferencia se anota como un movimiento
+// de ajuste, que no cuenta en ingresos, gastos ni presupuesto. Nada se borra ni se pisa: es un movimiento
+// más, que se puede editar o borrar. Cae hoy si es la quincena en curso, o el último día si es una pasada.
+export async function adjustLeftAction(period: string, realCents: unknown): Promise<{ ok: true; diffCents: number } | { ok: false; message: string }> {
+  const real = z.number().int().min(0).max(MAX_AMOUNT_CENTS).safeParse(realCents)
+  if (!financePeriodSchema.safeParse(period).success || !real.success) return { ok: false, message: 'Escribe cuánto te queda, por ejemplo 1500.' }
+  try {
+    const summary = await getFinanceSummary(period)
+    const diffCents = real.data - summary.totals.leftCents
+    if (diffCents === 0) return { ok: true, diffCents }
+
+    const { today, current } = await getFinancePeriod(period)
+    const saved = await saveTransactionAction(null, {
+      // Un ajuste solo mueve "Te queda": no es ingreso ni gasto.
+      kind: diffCents > 0 ? 'adjustment_in' : 'adjustment_out',
+      amountCents: Math.abs(diffCents),
+      concept: 'Ajuste',
+      note: 'Corrección de lo que queda',
+      occurredOn: period === current ? today : periodRange(period).to,
+      categoryId: null,
+      cardId: null,
+      savingId: null,
+      debtId: null,
+      repeatMonthly: false,
+    })
+    if (!saved.ok) return { ok: false, message: saved.message ?? 'No pudimos guardar el ajuste.' }
+    return { ok: true, diffCents }
+  } catch {
+    return { ok: false, message: 'No pudimos corregir. Intenta de nuevo.' }
+  }
+}
+
 // "Limpiar quincena": manda a la papelera los MOVIMIENTOS de una quincena (decisión #68). No devuelve un token de
 // Deshacer: se recupera pieza por pieza desde la Papelera. Ahorros, deudas, membresías, tarjetas y categorías se
 // quedan. La quincena se vuelve a validar aquí (una Server Action es un endpoint público) y otra vez en la API.
-export async function clearFinanceAction(period: string): Promise<{ ok: true; total: number } | { ok: false; message: string }> {
+export async function clearFinanceAction(period: string, parts?: ClearFinancePart[]): Promise<{ ok: true; total: number; adjusted: boolean } | { ok: false; message: string }> {
   if (!financePeriodSchema.safeParse(period).success) return { ok: false, message: 'No encontramos esa quincena.' }
   try {
-    const result = await api.post<{ transactions: number }>('/finance/clear', { confirm: true, period })
+    const result = await api.post<{ transactions: number; adjusted?: boolean }>('/finance/clear', { confirm: true, period, parts })
     refresh()
     revalidatePath('/papelera')
-    return { ok: true, total: result.transactions }
+    return { ok: true, total: result.transactions, adjusted: result.adjusted ?? false }
   } catch (error) {
     const failed = apiFailure(error, 'No pudimos limpiar la quincena. Intenta de nuevo.')
     return { ok: false, message: failed.ok ? 'No pudimos limpiar la quincena. Intenta de nuevo.' : (failed.message ?? 'No pudimos limpiar la quincena.') }

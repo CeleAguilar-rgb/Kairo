@@ -21,6 +21,7 @@ type MovementRowProps = {
 function iconOf(transaction: Transaction, lookup: FinanceLookup) {
   if (transaction.kind === 'saving_deposit' || transaction.kind === 'saving_withdrawal') return FINANCE_ICON.saving
   if (transaction.kind === 'debt_payment') return FINANCE_ICON.debt
+  if (transaction.kind === 'adjustment_in' || transaction.kind === 'adjustment_out') return FINANCE_ICON.wallet
   const category = categoryOf(transaction, lookup.categories)
   return CATEGORY_ICON_PATH[category?.icon ?? (transaction.kind === 'income' ? 'income' : 'dots')]
 }

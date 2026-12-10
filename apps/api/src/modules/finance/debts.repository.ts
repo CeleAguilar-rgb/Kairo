@@ -42,6 +42,15 @@ export class DebtsRepository {
     return row
   }
 
+  async update(userId: string, id: string, data: Omit<NewDebt, 'currency'>) {
+    const [row] = await this.db
+      .update(debts)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(debts.id, id), eq(debts.userId, userId), isNull(debts.deletedAt)))
+      .returning({ id: debts.id })
+    return row
+  }
+
   // Sus pagos se quedan en los movimientos (la historia no se borra): solo deja de salir en la lista.
   async softDelete(userId: string, id: string) {
     const [row] = await this.db

@@ -31,10 +31,26 @@ type TaskListProps = {
   onDelete: (task: Task) => void
 }
 
+// Cuántas filas se ven de cada grupo antes de "Ver más".
+const GROUP_PREVIEW = 5
+
 // Vista Lista de Tareas.dc.html: captura rápida arriba y grupos por fecha.
 export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjectName, onToggleDone, onOpen, onQuickAdd, onDelete }: TaskListProps) {
   // Quién está en qué grupo y en qué orden: Motion solo re-mide las filas si esto cambia.
-  const listKey = groups.map((group) => `${group.key}:${group.items.map((task) => task.id).join(',')}`).join('|')
+  // Los grupos se pueden plegar, y cada uno enseña unas pocas filas hasta pedir el resto: así no es una sola
+  // lista larga. La tarea recién creada o abierta siempre se ve.
+  const [collapsed, setCollapsed] = useState<string[]>([])
+  const [expanded, setExpanded] = useState<string[]>([])
+  const toggle = (set: typeof setCollapsed, key: string) => set((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
+
+  const sections = groups.map((group) => {
+    const pinned = group.items.some((task) => task.id === recentId || task.id === openId)
+    const isCollapsed = !pinned && collapsed.includes(group.key)
+    const isExpanded = pinned || expanded.includes(group.key)
+    const visible = isCollapsed ? [] : isExpanded ? group.items : group.items.slice(0, GROUP_PREVIEW)
+    return { ...group, visible, isCollapsed, hidden: isCollapsed ? 0 : group.items.length - visible.length, canShrink: !isCollapsed && isExpanded && !pinned && group.items.length > GROUP_PREVIEW }
+  })
+  const listKey = sections.map((group) => `${group.key}:${group.visible.map((task) => task.id).join(',')}`).join('|')
 
   // Una tarea recién creada puede caer fuera de la pantalla (por ejemplo en "Sin fecha"):
   // se desplaza hasta ella para que se vea dónde quedó.
@@ -59,7 +75,7 @@ export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjec
       </motion.div>
 
       <AnimatePresence mode="popLayout">
-        {groups.map((group, groupIndex) => (
+        {sections.map((group, groupIndex) => (
           <motion.div
             key={group.key}
             layout
@@ -71,14 +87,19 @@ export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjec
             transition={SPRING.panel}
           >
             <motion.div layout="position" layoutDependency={listKey} className={styles.groupHead}>
-              <h2 className={styles.groupName}>{group.name}</h2>
+              <h2 className={styles.groupName}>
+                <button type="button" className={styles.groupToggle} aria-expanded={!group.isCollapsed} onClick={() => toggle(setCollapsed, group.key)}>
+                  {group.name}
+                  <LineIcon d={group.isCollapsed ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6'} size={16} strokeWidth={2.2} />
+                </button>
+              </h2>
               <span className={[styles.count, groupIndex === 0 && group.key !== 'done' ? styles.countDark : null].filter(Boolean).join(' ')}>
                 {group.items.length}
               </span>
             </motion.div>
 
             <AnimatePresence mode="popLayout">
-              {group.items.map((task, index) => {
+              {group.visible.map((task, index) => {
                 const done = task.status === 'done'
                 return (
                   <motion.div
@@ -122,6 +143,12 @@ export function TaskList({ groups, today, weekEnd, openId, recentId, quickProjec
                 )
               })}
             </AnimatePresence>
+
+            {group.hidden > 0 || group.canShrink ? (
+              <button type="button" className={styles.more} onClick={() => toggle(setExpanded, group.key)}>
+                {group.hidden > 0 ? `Ver ${group.hidden} más` : 'Ver menos'}
+              </button>
+            ) : null}
           </motion.div>
         ))}
       </AnimatePresence>

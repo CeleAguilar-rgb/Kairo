@@ -71,6 +71,38 @@
   font-weight: 600;
 }
 
+/* El nombre del grupo pliega y despliega sus filas */
+.groupToggle {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.groupToggle:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.more {
+  all: unset;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
 .count {
   min-width: 24px;
   height: 24px;

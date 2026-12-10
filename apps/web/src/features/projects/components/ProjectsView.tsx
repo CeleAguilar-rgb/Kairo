@@ -14,12 +14,25 @@ import { formatDueLabel, type IsoDate } from '@/lib/dates'
 import { DURATION, EASE_OUT, PRESS, SPRING } from '@/lib/motion'
 import { useEntering } from '@/lib/use-entering'
 
-import { PROJECT_KIND_LABEL, type Project, type ProjectKind } from '../types'
+import { PROJECT_KIND_LABEL, PROJECT_STATUS_LABEL, type Project, type ProjectKind } from '../types'
 
 import { ProjectCard } from './ProjectCard'
 import styles from './ProjectsView.module.css'
 
 type KindFilter = 'all' | ProjectKind
+// 'current' = todo lo que no está archivado: los archivados se guardan aparte y solo salen si se piden.
+type StatusFilter = 'current' | Project['status']
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: 'current', label: 'Todos' },
+  { value: 'planned', label: PROJECT_STATUS_LABEL.planned },
+  { value: 'active', label: PROJECT_STATUS_LABEL.active },
+  { value: 'paused', label: PROJECT_STATUS_LABEL.paused },
+  { value: 'done', label: PROJECT_STATUS_LABEL.done },
+  { value: 'archived', label: 'Archivados' },
+]
+
+const hasStatus = (project: Project, status: StatusFilter) => (status === 'current' ? project.status !== 'archived' : project.status === status)
 
 // Un icono por tipo para el teléfono: ahí las cuatro opciones no caben con nombre, y en vez de esconder "Escuela"
 // a la derecha las que no están elegidas se quedan con su icono (ver IconTabs.tsx).
@@ -47,9 +60,11 @@ function summaryText(projects: Project[]) {
   if (total === 0) return 'Todavía no tienes proyectos.'
   const active = projects.filter((project) => project.status === 'active').length
   const paused = projects.filter((project) => project.status === 'paused').length
+  const planned = projects.filter((project) => project.status === 'planned').length
   const done = projects.filter((project) => project.status === 'done').length
   const archived = projects.filter((project) => project.status === 'archived').length
   const parts = [`${active} ${active === 1 ? 'activo' : 'activos'}`]
+  if (planned > 0) parts.push(`${planned} por empezar`)
   if (paused > 0) parts.push(`${paused} en pausa`)
   if (done > 0) parts.push(`${done} ${done === 1 ? 'terminado' : 'terminados'}`)
   if (archived > 0) parts.push(`${archived} ${archived === 1 ? 'archivado' : 'archivados'}`)
@@ -60,16 +75,17 @@ function summaryText(projects: Project[]) {
 // de ejemplo y "Nuevo proyecto" avisa que el formulario llega pronto.
 export function ProjectsView({ projects, today, weekEnd }: ProjectsViewProps) {
   const [kind, setKind] = useState<KindFilter>('all')
+  const [status, setStatus] = useState<StatusFilter>('current')
   // Al entrar, las tarjetas llegan escalonadas; al filtrar, las nuevas aparecen sin ese retraso.
   const entering = useEntering()
 
-  const shown = useMemo(
-    () => projects.filter((project) => kind === 'all' || project.kind === kind),
-    [projects, kind],
-  )
+  // Las cuentas por tipo siguen al estado elegido, y las de estado al tipo elegido.
+  const inStatus = useMemo(() => projects.filter((project) => hasStatus(project, status)), [projects, status])
+  const shown = useMemo(() => inStatus.filter((project) => kind === 'all' || project.kind === kind), [inStatus, kind])
 
-  const countOf = (value: KindFilter) =>
-    value === 'all' ? projects.length : projects.filter((project) => project.kind === value).length
+  const countOf = (value: KindFilter) => (value === 'all' ? inStatus.length : inStatus.filter((project) => project.kind === value).length)
+  const countOfStatus = (value: StatusFilter) =>
+    projects.filter((project) => hasStatus(project, value) && (kind === 'all' || project.kind === kind)).length
 
   const filters: { value: KindFilter; label: string }[] = [
     { value: 'all', label: 'Todos' },
@@ -128,6 +144,26 @@ export function ProjectsView({ projects, today, weekEnd }: ProjectsViewProps) {
           <AddButton href="/proyectos/nuevo" label="Nuevo proyecto" className={styles.newButton} />
         </motion.div>
       </section>
+
+      <div className={styles.statusRow}>
+        <Segmented
+          label="Filtrar por estado"
+          tone="raised"
+          value={status}
+          onChange={setStatus}
+          options={STATUS_FILTERS.map((filter) => ({
+            value: filter.value,
+            label: (
+              <>
+                {filter.label}
+                <span className={styles.count}>{countOfStatus(filter.value)}</span>
+              </>
+            ),
+          }))}
+        />
+      </div>
+
+      {shown.length === 0 && status !== 'current' ? <p className={styles.summary}>No hay proyectos con ese filtro.</p> : null}
 
       <div className={styles.gallery}>
         <AnimatePresence mode="popLayout">

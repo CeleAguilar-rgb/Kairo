@@ -12,7 +12,7 @@ export const FINANCE_MONTHS_BACK = 5
 
 // Tipo de un movimiento (docs/guides/data-model.md: `transactions.kind`). Ahorrar y pagar una deuda NO son
 // gastos: la plata sigue siendo tuya, y por eso se separan en el Resumen.
-export const TRANSACTION_KINDS = ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment'] as const
+export const TRANSACTION_KINDS = ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment', 'adjustment_in', 'adjustment_out'] as const
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number]
 
 // Lo que se elige al escribir un movimiento (FinMovimientos): Gasto, Ingreso, A ahorro y Pago de deuda. El
@@ -43,6 +43,10 @@ export type MembershipCadence = (typeof MEMBERSHIP_CADENCES)[number]
 
 export const MEMBERSHIP_STATUSES = ['active', 'paused'] as const
 export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number]
+
+// Cómo quedó cada cobro. Solo 'paid' cuenta como gasto.
+export const MEMBERSHIP_CHARGE_STATUSES = ['pending', 'paid', 'unpaid', 'cancelled'] as const
+export type MembershipChargeStatus = (typeof MEMBERSHIP_CHARGE_STATUSES)[number]
 
 // "¿A quién o qué?" de una deuda nueva (FinAhorros).
 export const DEBT_KINDS = ['person', 'card', 'loan', 'other'] as const

@@ -33,6 +33,15 @@ export class SavingsRepository {
     return row
   }
 
+  async update(userId: string, id: string, data: Omit<NewSaving, 'currency'>) {
+    const [row] = await this.db
+      .update(savingsGoals)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(savingsGoals.id, id), eq(savingsGoals.userId, userId), isNull(savingsGoals.deletedAt)))
+      .returning({ id: savingsGoals.id })
+    return row
+  }
+
   // Sus aportes y retiros se quedan en los movimientos (la historia no se borra): solo deja de salir en la lista.
   async softDelete(userId: string, id: string) {
     const [row] = await this.db

@@ -15,7 +15,7 @@ import {
   type MealPlan,
   type RoutineBlockToday,
 } from '@/features/daily'
-import { PaymentsCard, type Membership } from '@/features/finance'
+import { PaymentsCard, type BudgetRow, type Membership } from '@/features/finance'
 import { ProjectsCard, type Project } from '@/features/projects'
 import { RemindersCard, type Reminder } from '@/features/reminders'
 import { TodayTasksCard, type Task } from '@/features/tasks'
@@ -52,6 +52,8 @@ export type HomeData = {
   goals: Goal[] | null
   meals: MealPlan[] | null
   payments: Membership[] | null
+  // Los presupuestos principales de la quincena, en la tarjeta de pagos.
+  budgets: BudgetRow[]
   projects: Project[] | null
   reminders: Reminder[] | null
 }
@@ -143,7 +145,7 @@ export function HomeView(props: HomeViewProps) {
         return data.meals ? <Cards.menu meals={data.meals} /> : null
       case 'payments':
         return data.payments ? (
-          <Cards.payments payments={data.payments} today={today} />
+          <Cards.payments payments={data.payments} budgets={data.budgets} today={today} />
         ) : null
       case 'projects':
         return data.projects ? (
@@ -351,6 +353,8 @@ function isEmptyCard(id: HomeCardId, data: HomeData): boolean {
     projects: data.projects,
     reminders: data.reminders,
   }[id]
+  // Con presupuestos que mostrar, la tarjeta de pagos no está vacía aunque no haya cobros.
+  if (id === 'payments' && data.budgets.length > 0) return false
   return list !== null && list.length === 0
 }
 
