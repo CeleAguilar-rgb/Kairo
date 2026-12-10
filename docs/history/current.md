@@ -10,6 +10,9 @@
 
 ## Lo último que se hizo
 
+- **2026-12-09 · Foto de perfil, sonidos e invitaciones.** Falta que la usuaria cambie Site URL y la plantilla de invitación en Supabase. Detalle en `sessions/2026-12-09-foto-sonidos-invitaciones.md`.
+- **2026-12-09 · Alarma de recordatorios.** Salen en pantalla con sonido hasta picar "Entendido" (máximo 20 minutos). Falta probarlo. La doble carrera queda para después. Detalle en `sessions/2026-12-09-alarma-de-recordatorios.md`.
+- **2026-12-09 · Proyectos de escuela conectados con Escuela.** Las materias ya no salen en Proyectos; un proyecto de Escuela puede ser de una materia. Migración `0020` aplicada; falta verlo en pantalla. Detalle en `sessions/2026-12-09-proyectos-de-materia.md`.
 - **2026-12-09 · Tarjetas de crédito con su deuda.** Las compras suben la deuda y solo el pago baja "Te queda"; pago mensual en "Próximos pagos". Migración `0019` aplicada; falta verlo en pantalla. Detalle en `sessions/2026-12-09-tarjetas-de-credito.md`.
 - **2026-12-09 · Lista de mejoras, las medianas.** Editar ahorros y deudas, limpiar por partes y "Corregir" en "Te queda", filtro de estado en Proyectos, grupos plegables y "Borrar hechas" en Tareas, presupuestos en Inicio. Cobros de membresías con estado y proyectos "Por empezar" (migración `0017` ya aplicada). Falta verlo en pantalla. Detalle en `sessions/2026-12-09-mejoras-medianas.md`.
 - **2026-12-09 · Lista de mejoras, las rápidas.** "Otros" primero, Limpiar quincena como ícono, filtro "Sin proyecto", cobros en "Esta semana", objetivos editables en el formulario y portadas generales. Sigue el grupo mediano (Finanzas, Proyectos, Tareas, Inicio). Falta verlo en pantalla. Detalle en `sessions/2026-12-09-mejoras-rapidas.md`.

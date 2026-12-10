@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import request from 'supertest'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 // En modo ESM, más seguro importar los globals de Jest en vez de asumirlos
 // como globales (recomendación oficial de Jest para tests ESM).
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals'
@@ -10,6 +10,8 @@ import { AppModule } from '../src/app.module.js'
 import { DB } from '../src/common/db/db.module.js'
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js'
 import { profiles } from '../src/db/schema/_shared.js'
+import { reminders } from '../src/db/schema/reminders.js'
+import { RemindersJobs } from '../src/modules/reminders/reminders.jobs.js'
 import { createTestUser, deleteTestUser, type TestUser } from './helpers/test-users.js'
 
 function authHeader(user: TestUser) {
@@ -38,6 +40,7 @@ jest.setTimeout(30000)
 describe('Reminders (e2e)', () => {
   let app: INestApplication
   let db: PostgresJsDatabase
+  let jobs: RemindersJobs
   let userA: TestUser
   let userB: TestUser
 
@@ -50,6 +53,7 @@ describe('Reminders (e2e)', () => {
     await app.init()
 
     db = moduleRef.get(DB)
+    jobs = moduleRef.get(RemindersJobs)
     userA = await createTestUser()
     userB = await createTestUser()
 
@@ -222,6 +226,47 @@ describe('Reminders (e2e)', () => {
         .set(authHeader(userA))
         .expect(201)
       expect(unsnoozed.body.snoozedTo).toBeNull()
+    })
+  })
+
+  // La revisión de cada minuto (la que dispara Supabase Cron o `pnpm dev:jobs`) recorre a todas las personas. Para no
+  // tocar la cuenta real, los recordatorios de prueba se mueven al 1 de enero de 2001 y la revisión se corre "en ese
+  // momento": solo mira lo que tocó en las 24 horas anteriores, donde no hay nada más.
+  describe('avisar a su hora', () => {
+    const dueAt = new Date('2001-01-01T10:00:00Z')
+    const now = new Date('2001-01-01T10:00:30Z')
+
+    type Panel = { items: { title: string; sourceType: string }[] }
+    const panel = async (user: TestUser) => (await request(app.getHttpServer()).get('/v1/notifications').set(authHeader(user)).expect(200)).body as Panel
+    const create = async (user: TestUser, title: string) =>
+      (await request(app.getHttpServer()).post('/v1/reminders').set(authHeader(user)).send(newReminder({ title })).expect(201)).body.id as string
+
+    it('el que ya toca crea un aviso una sola vez, solo para su dueña, y uno listo no avisa', async () => {
+      const due = await create(userA, 'Tomar la pastilla')
+      const done = await create(userA, 'Ya lo hice')
+      await request(app.getHttpServer()).post(`/v1/reminders/${done}/complete`).set(authHeader(userA)).expect(201)
+      await db.update(reminders).set({ remindAt: dueAt }).where(inArray(reminders.id, [due, done]))
+
+      expect(await jobs.notifyDue(now)).toBe(1)
+      // Segunda vuelta (el minuto siguiente o dos a la vez): no se repite.
+      expect(await jobs.notifyDue(now)).toBe(0)
+
+      const mine = (await panel(userA)).items.filter((item) => item.title === 'Tomar la pastilla')
+      expect(mine).toHaveLength(1)
+      expect(mine[0]!.sourceType).toBe('reminder')
+      expect((await panel(userA)).items.some((item) => item.title === 'Ya lo hice')).toBe(false)
+      expect((await panel(userB)).items.some((item) => item.title === 'Tomar la pastilla')).toBe(false)
+    })
+
+    it('con la hora pospuesta (lo que guarda /snooze), vuelve a avisar a la hora nueva', async () => {
+      const id = await create(userA, 'Llamar al banco')
+      await db.update(reminders).set({ remindAt: dueAt }).where(eq(reminders.id, id))
+      expect(await jobs.notifyDue(now)).toBe(1)
+
+      await db.update(reminders).set({ snoozedTo: new Date('2001-01-01T10:10:00Z'), notifiedAt: null }).where(eq(reminders.id, id))
+      expect(await jobs.notifyDue(new Date('2001-01-01T10:05:00Z'))).toBe(0)
+      expect(await jobs.notifyDue(new Date('2001-01-01T10:10:30Z'))).toBe(1)
+      expect((await panel(userA)).items.filter((item) => item.title === 'Llamar al banco')).toHaveLength(2)
     })
   })
 })

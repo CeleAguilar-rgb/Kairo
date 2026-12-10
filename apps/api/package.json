@@ -14,6 +14,7 @@
     "invite:initial": "tsx --tsconfig tsconfig.dev.json --env-file=.env src/auth/invite-initial-user.ts",
     "storage:create-bucket": "tsx --tsconfig tsconfig.dev.json --env-file=.env src/common/storage/create-bucket.ts",
     "jobs:run": "tsx --tsconfig tsconfig.dev.json --env-file=.env src/jobs/run-jobs.ts",
+    "dev:jobs": "tsx watch --tsconfig tsconfig.dev.json --env-file=.env src/jobs/watch-jobs.ts",
     "test:e2e": "node --experimental-vm-modules --env-file=.env node_modules/jest/bin/jest.js --config test/jest-e2e.json --runInBand"
   },
   "dependencies": {

@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import { useMemo, useState, useTransition } from 'react'
 
 import { AddButton } from '@/components/ui/AddButton'
+import { playSound } from '@/lib/sound'
 import { LineIcon } from '@/components/ui/Card'
 import { Doodle } from '@/components/ui/Doodle'
 import { FilterOptions, FilterSheet } from '@/components/ui/FilterSheet'
@@ -175,6 +176,7 @@ export function TasksView({
   }
 
   function toggleDone(task: Task) {
+    if (task.status !== 'done') playSound('done')
     setStatus(task, task.status === 'done' ? 'todo' : 'done')
   }
 

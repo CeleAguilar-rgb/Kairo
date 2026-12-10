@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { DoodlesProvider } from '@/components/layout/Doodles'
 import { NavigationProvider, PageFrame } from '@/components/layout/Navigation'
 import { PageActionProvider } from '@/components/layout/PageAction'
+import { UiSounds } from '@/components/layout/UiSounds'
 import { ToastProvider } from '@/components/ui/Toast'
 import { FocusProvider } from '@/features/focus'
 import { getFocusSetup } from '@/features/focus/api'
@@ -46,6 +47,7 @@ export default async function DashboardLayout({
 
   return (
     <ToastProvider>
+      <UiSounds />
       {me.profile.theme !== themeCookie ? <ThemeSync theme={me.profile.theme} /> : null}
       {appearanceDiffers ? (
         <AppearanceSync colorTheme={me.profile.colorTheme} intensity={me.profile.themeIntensity} />

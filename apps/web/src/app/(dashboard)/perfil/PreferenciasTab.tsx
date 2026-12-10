@@ -1,9 +1,11 @@
 'use client'
 
 import type { ColorTheme, ThemeIntensity, ThemePreference } from '@kairo/shared'
-import { useState, type CSSProperties } from 'react'
+import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Card } from '@/components/ui/Card'
 import { Segmented } from '@/components/ui/Segmented'
+import { Toggle } from '@/components/ui/Toggle'
+import { playSound, setSoundsOn, soundsOn, subscribeSounds, unlockAudio } from '@/lib/sound'
 import { saveAppearance, saveThemePreference } from '@/lib/theme/actions'
 import { applyAppearance, applyTheme } from '@/lib/theme/apply'
 import styles from './PerfilTab.module.css'
@@ -51,6 +53,12 @@ type PreferenciasTabProps = {
 
 export function PreferenciasTab({ themePreference, colorTheme, themeIntensity }: PreferenciasTabProps) {
   const [theme, setTheme] = useState(themePreference)
+  const sounds = useSyncExternalStore(subscribeSounds, soundsOn, () => true)
+
+  async function handleSoundsToggle() {
+    setSoundsOn(!sounds)
+    if (!sounds && (await unlockAudio())) playSound('done')
+  }
   const [appearance, setAppearance] = useState({ colorTheme, intensity: themeIntensity })
   const [error, setError] = useState<string>()
   const [appearanceError, setAppearanceError] = useState<string>()
@@ -172,6 +180,14 @@ export function PreferenciasTab({ themePreference, colorTheme, themeIntensity }:
             {appearanceError}
           </span>
         ) : null}
+      </div>
+
+      <div className={themeStyles.sounds}>
+        <div className={themeStyles.soundsText}>
+          <span className={styles.label}>Sonidos</span>
+          <span className={themeStyles.hint}>Al tocar botones y menús, al terminar una tarea o un pomodoro y cuando llega un aviso. La alarma de un recordatorio suena siempre.</span>
+        </div>
+        <Toggle checked={sounds} onToggle={handleSoundsToggle} label="Sonidos" />
       </div>
     </Card>
   )

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react'
 
 import { useToast } from '@/components/ui/Toast'
+import { playSound } from '@/lib/sound'
 
 import { recordFocusSessionAction } from './actions'
 import type { FocusTask } from './types'
@@ -64,7 +65,9 @@ export function FocusProvider({ children, sessionsToday, tasks }: FocusProviderP
   })
   const completed = timer.state.lastCompleted
   useEffect(() => {
-    if (completed) save(completed)
+    if (!completed) return
+    playSound('pomodoro')
+    save(completed)
   }, [completed])
 
   const preset = FOCUS_PRESETS[timer.state.presetIndex]

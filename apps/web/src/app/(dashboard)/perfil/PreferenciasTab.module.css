@@ -127,3 +127,17 @@
     transition: none;
   }
 }
+
+/* El interruptor de los sonidos */
+.sounds {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.soundsText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

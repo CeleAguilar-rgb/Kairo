@@ -1,10 +1,13 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { useToast } from '@/components/ui/Toast'
 import { useFocus } from '@/features/focus'
+import { playSound } from '@/lib/sound'
 
 import { NotificationsPanel } from './components/NotificationsPanel'
+import { ReminderAlarm } from './components/ReminderAlarm'
 import { QuickCapture } from './components/QuickCapture'
 import { SearchPalette } from './components/SearchPalette'
 import { listNotificationsAction } from './notification-actions'
@@ -23,6 +26,9 @@ type ShortcutsValue = {
 }
 
 const ShortcutsContext = createContext<ShortcutsValue | null>(null)
+
+// Cada cuánto se revisan los avisos mientras Kairo está abierto: seguido, para que un recordatorio suene a su hora.
+const NOTIFICATIONS_POLL_MS = 15_000
 
 export function useShortcuts() {
   const value = useContext(ShortcutsContext)
@@ -54,12 +60,28 @@ export function ShortcutsProvider({ children, timeZone, demo }: ShortcutsProvide
     if (focusExpanded) setOpen(null)
   }, [focusExpanded])
 
-  // Los avisos se piden al entrar, al abrir la campana y al volver a la pestaña: los crean las tareas programadas,
-  // no esta pantalla, así que no hay otro momento en que se sepa que llegó uno. Si falla, se queda lo que había.
+  // Los avisos se piden al entrar, al abrir la campana, al volver a la pestaña y cada 15 segundos (también con la
+  // pestaña atrás, para que la alarma suene): los crean las tareas programadas, no esta pantalla. Si falla, se queda lo
+  // que había.
+  // Los recordatorios salen con su alarma (ReminderAlarm). Cualquier otro aviso sin leer que no estaba en la carga
+  // anterior sale como toast; la primera carga solo los anota, para que no salten todos juntos al entrar.
+  const toast = useToast()
+  const seen = useRef<Set<string> | null>(null)
   const refreshNotifications = useCallback(async () => {
     const result = await listNotificationsAction()
-    if (result.ok) setNotifications(result.data)
-  }, [])
+    if (!result.ok) return
+    const previous = seen.current
+    seen.current = new Set(result.data.items.map((item) => item.id))
+    if (previous) {
+      for (const item of result.data.items) {
+        if (!item.readAt && !previous.has(item.id) && item.sourceType !== 'reminder') {
+          toast.show({ message: item.title, icon: 'info' })
+          playSound('notice')
+        }
+      }
+    }
+    setNotifications(result.data)
+  }, [toast])
 
   useEffect(() => {
     // Al entrar: la carga llega después del primer render, el setState no es de este efecto.
@@ -68,8 +90,12 @@ export function ShortcutsProvider({ children, timeZone, demo }: ShortcutsProvide
     function onVisible() {
       if (document.visibilityState === 'visible') void refreshNotifications()
     }
+    const timer = setInterval(() => void refreshNotifications(), NOTIFICATIONS_POLL_MS)
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [refreshNotifications])
 
   useEffect(() => {
@@ -107,6 +133,7 @@ export function ShortcutsProvider({ children, timeZone, demo }: ShortcutsProvide
   return (
     <ShortcutsContext.Provider value={value}>
       {children}
+      {demo ? null : <ReminderAlarm items={notifications?.items ?? []} />}
       <SearchPalette open={open === 'search'} onClose={() => setOpen(null)} demo={demo} />
       <NotificationsPanel open={open === 'notifications'} onClose={closePanel} data={notifications} onChange={setNotifications} timeZone={timeZone} />
       <QuickCapture open={open === 'capture'} onToggle={() => togglePanel('capture')} onClose={() => setOpen(null)} timeZone={timeZone} demo={demo} />

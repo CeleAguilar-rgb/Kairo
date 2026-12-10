@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 
 import { Card, CardHeader, LineIcon } from '@/components/ui/Card'
+import { playSound } from '@/lib/sound'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Doodle } from '@/components/ui/Doodle'
 import { ProgressRing } from '@/components/ui/Progress'
@@ -51,6 +52,7 @@ export function TodayTasksCard({ tasks: initial, today, onDoneCountChange }: Tod
 
   function toggleDone(task: Task) {
     const status: TaskStatus = task.status === 'done' ? 'todo' : 'done'
+    if (status === 'done') playSound('done')
     const willBeDone = status === 'done'
     const next = tasks.map((t) =>
       t.id === task.id
