@@ -449,19 +449,24 @@ export function Topnav({ profile, sections }: TopnavProps) {
             whileTap={PRESS.icon}
             transition={SPRING.pop}
           >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 40 40"
-              fill="none"
-              style={{ stroke: 'var(--text)' }}
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d={avatar.path} style={{ fill: avatar.fill }} />
-            </svg>
+            {profile.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- URL firmada de corta duración
+              <img src={profile.avatarUrl} alt="" className={styles.avatarPhoto} />
+            ) : (
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 40 40"
+                fill="none"
+                style={{ stroke: 'var(--text)' }}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={avatar.path} style={{ fill: avatar.fill }} />
+              </svg>
+            )}
           </motion.button>
 
           <AnimatePresence>

@@ -41,6 +41,12 @@ export class AccountService {
     return this.getMe(userId)
   }
 
+  // Solo para AvatarService, que ya comprobó que la ruta es de esta persona.
+  async setAvatarPath(userId: string, avatarPath: string) {
+    await this.repository.updateProfile(userId, { avatarPath })
+    return this.getMe(userId)
+  }
+
   async updateTheme(userId: string, input: UpdateThemeInput) {
     await this.repository.updateTheme(userId, input.theme)
     return this.getMe(userId)

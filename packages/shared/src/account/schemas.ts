@@ -1,12 +1,29 @@
 import { z } from 'zod'
 import { MODULE_IDS } from '../modules'
 
-// 'Mi perfil': nombre y doodle (no hay subida de imagen todavía, avatarPath
-// guarda el id del doodle elegido, p. ej. 'star').
+// El id de un doodle ('star'). Solo letras: así nadie puede escribir aquí la ruta de un archivo (la foto propia se
+// guarda por su ruta de subida, que comprueba de quién es).
+const doodleId = z.string().regex(/^[a-z]{1,20}$/, 'Elige un doodle.')
+
+// 'Mi perfil': nombre y doodle. Sin `avatarPath` se queda el que ya hay (la foto subida, por ejemplo).
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(1, 'Escribe tu nombre.').max(80),
-  avatarPath: z.string().min(1, 'Elige un doodle.'),
+  avatarPath: doodleId.optional(),
 })
+
+export const AVATAR_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+export const signAvatarUploadSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  mime: z.string().min(1).max(100),
+  sizeBytes: z.number().int().positive().max(AVATAR_IMAGE_MAX_BYTES, 'La foto pesa demasiado (máximo 5 MB).'),
+})
+
+export type SignAvatarUploadInput = z.infer<typeof signAvatarUploadSchema>
+
+export const confirmAvatarUploadSchema = z.object({ path: z.string().min(1).max(300) })
+
+export type ConfirmAvatarUploadInput = z.infer<typeof confirmAvatarUploadSchema>
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 
@@ -57,7 +74,7 @@ export type UpdateAppearanceInput = z.infer<typeof updateAppearanceSchema>
 // Paso 1 y 2 de Bienvenida: nombre + doodle, y las secciones elegidas.
 export const completeOnboardingSchema = z.object({
   name: z.string().trim().min(1, 'Escribe tu nombre.').max(80),
-  avatarPath: z.string().min(1, 'Elige un doodle.'),
+  avatarPath: doodleId,
   sections: z.array(z.enum(MODULE_IDS)).min(1, 'Elige al menos una sección.'),
 })
 

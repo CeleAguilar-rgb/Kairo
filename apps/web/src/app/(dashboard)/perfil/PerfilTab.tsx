@@ -1,13 +1,14 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
-import { updateProfile } from '@/lib/account/actions'
+import { confirmAvatarUpload, signAvatarUpload, updateProfile } from '@/lib/account/actions'
 import type { Profile } from '@/lib/account/api'
 import { AVATARS } from '@/lib/account/avatars'
+import { uploadToSignedUrl } from '@/lib/supabase/storage-upload'
 import styles from './PerfilTab.module.css'
 
 type PerfilTabProps = { profile: Profile }
@@ -15,7 +16,10 @@ type PerfilTabProps = { profile: Profile }
 export function PerfilTab({ profile }: PerfilTabProps) {
   const router = useRouter()
   const [name, setName] = useState(profile.name ?? '')
-  const [avatarId, setAvatarId] = useState(profile.avatarPath ?? 'star')
+  // Vacío = se queda la foto subida; elegir un doodle la reemplaza al guardar.
+  const [avatarId, setAvatarId] = useState(profile.avatarUrl ? '' : (profile.avatarPath ?? 'star'))
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string>()
   const [saved, setSaved] = useState(false)
@@ -33,6 +37,29 @@ export function PerfilTab({ profile }: PerfilTabProps) {
     router.push('/entrar')
   }
 
+  // La foto se guarda en cuanto se sube, sin esperar a "Guardar cambios".
+  async function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploading(true)
+    setError(undefined)
+    setSaved(false)
+    try {
+      const signed = await signAvatarUpload({ name: file.name, mime: file.type || 'image/jpeg', sizeBytes: file.size })
+      if ('error' in signed) return setError(signed.error)
+      const upload = await uploadToSignedUrl(signed.path, signed.token, file)
+      if (upload.error) return setError('No pudimos subir la foto.')
+      const result = await confirmAvatarUpload({ path: signed.path })
+      if (result?.error) return setError(result.error)
+      setAvatarId('')
+      setSaved(true)
+      router.refresh()
+    } finally {
+      setUploading(false)
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!name.trim()) return
@@ -42,7 +69,7 @@ export function PerfilTab({ profile }: PerfilTabProps) {
     setSaved(false)
     const result = await updateProfile({
       name: name.trim(),
-      avatarPath: avatarId,
+      avatarPath: avatarId || undefined,
     })
     setSubmitting(false)
 
@@ -57,9 +84,20 @@ export function PerfilTab({ profile }: PerfilTabProps) {
       </h2>
 
       <form className={styles.form} onSubmit={handleSubmit}>
+        <div className={styles.photo}>
+          {profile.avatarUrl && avatarId === '' ? (
+            // eslint-disable-next-line @next/next/no-img-element -- URL firmada de corta duración
+            <img src={profile.avatarUrl} alt="Tu foto de perfil" className={styles.photoImage} />
+          ) : null}
+          <input ref={fileRef} type="file" accept="image/*" className={styles.hiddenInput} aria-label="Elegir tu foto" tabIndex={-1} onChange={handlePhoto} />
+          <Button variant="ghost" disabled={uploading} onClick={() => fileRef.current?.click()}>
+            {uploading ? 'Subiendo…' : profile.avatarUrl ? 'Cambiar foto' : 'Subir una foto'}
+          </Button>
+        </div>
+
         <div className={styles.field}>
           <span className={styles.label} id="perfil-av-label">
-            Elige tu doodle
+            {profile.avatarUrl ? 'O elige un doodle' : 'Elige tu doodle'}
           </span>
           <div
             className={styles.avatars}

@@ -179,6 +179,25 @@ describe('Account (e2e)', () => {
     })
   })
 
+  describe('foto de perfil', () => {
+    const post = (url: string, body: object) => request(app.getHttpServer()).post(url).set(authHeader(userA)).send(body)
+
+    it('solo acepta imágenes y rutas propias; nadie escribe la ruta a mano', async () => {
+      await post('/v1/me/avatar/upload', { name: 'notas.pdf', mime: 'application/pdf', sizeBytes: 100 }).expect(400)
+      await post('/v1/me/avatar/upload', { name: 'foto.png', mime: 'image/png', sizeBytes: 50_000_000 }).expect(400)
+      const signed = await post('/v1/me/avatar/upload', { name: 'foto.png', mime: 'image/png', sizeBytes: 100 }).expect(201)
+      expect(signed.body.path.startsWith(`${userA.id}/avatar/`)).toBe(true)
+      // La ruta de otra persona no se confirma; la propia sin archivo subido tampoco.
+      await post('/v1/me/avatar', { path: `${userB.id}/avatar/x.png` }).expect(404)
+      await post('/v1/me/avatar', { path: `${userA.id}/avatar/../../x.png` }).expect(404)
+      await post('/v1/me/avatar', { path: signed.body.path }).expect(400)
+      await request(app.getHttpServer()).patch('/v1/me').set(authHeader(userA)).send({ name: 'Ana', avatarPath: `storage:${userB.id}/avatar/x.png` }).expect(400)
+      // Guardar solo el nombre deja el doodle o la foto que había.
+      const kept = await request(app.getHttpServer()).patch('/v1/me').set(authHeader(userA)).send({ name: 'Ana' }).expect(200)
+      expect(kept.body.profile).toMatchObject({ avatarPath: 'star', avatarUrl: null })
+    })
+  })
+
   describe('validación', () => {
     it('rechaza un nombre vacío al actualizar el perfil', () => {
       return request(app.getHttpServer())

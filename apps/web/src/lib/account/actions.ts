@@ -1,6 +1,8 @@
 'use server'
 
 import {
+  confirmAvatarUploadSchema,
+  signAvatarUploadSchema,
   updateSectionsSchema,
   type CompleteOnboardingInput,
   type UpdateProfileInput,
@@ -50,6 +52,28 @@ export async function updateProfile(
     )
   }
 
+  revalidatePath('/', 'layout')
+}
+
+// Los dos pasos de subir la foto: pedir la URL firmada y confirmar lo subido.
+export async function signAvatarUpload(raw: unknown): Promise<{ path: string; token: string } | { error: string }> {
+  const parsed = signAvatarUploadSchema.safeParse(raw)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Revisa la foto.' }
+  try {
+    return await api.post<{ path: string; token: string }>('/me/avatar/upload', parsed.data)
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : 'No pudimos preparar la subida.' }
+  }
+}
+
+export async function confirmAvatarUpload(raw: unknown): Promise<ActionResult> {
+  const parsed = confirmAvatarUploadSchema.safeParse(raw)
+  if (!parsed.success) return { error: 'No pudimos guardar tu foto.' }
+  try {
+    await api.post('/me/avatar', parsed.data)
+  } catch (error) {
+    return toActionError(error, 'No pudimos guardar tu foto. Intenta de nuevo.')
+  }
   revalidatePath('/', 'layout')
 }
 

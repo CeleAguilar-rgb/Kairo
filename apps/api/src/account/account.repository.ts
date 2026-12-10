@@ -47,7 +47,7 @@ export class AccountRepository {
 
   async updateProfile(
     userId: string,
-    data: { name: string; avatarPath: string },
+    data: { name?: string; avatarPath?: string },
   ) {
     await this.db.update(profiles).set(data).where(eq(profiles.id, userId))
   }

@@ -121,3 +121,22 @@
     transition: none;
   }
 }
+
+/* La foto propia y su botón */
+.photo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.photoImage {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.hiddenInput {
+  display: none;
+}

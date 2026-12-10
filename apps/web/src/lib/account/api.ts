@@ -11,6 +11,8 @@ export type Profile = {
   id: string
   name: string | null
   avatarPath: string | null
+  // La foto subida, como URL firmada. Null = usa el doodle de `avatarPath`.
+  avatarUrl?: string | null
   timezone: string
   weekStart: 'monday' | 'sunday'
   hourFormat: '12h' | '24h'
