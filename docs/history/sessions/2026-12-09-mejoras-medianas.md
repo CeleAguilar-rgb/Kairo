@@ -17,5 +17,7 @@
 
 - Corrección: "Corregir" anotaba un gasto. Ahora guarda un **ajuste** (`adjustment_in`/`adjustment_out`) que solo mueve "Te queda", y "Limpiar quincena" tiene la casilla "Dejar Te queda en $0". Migración `0018_adjustment_kind` **ya aplicada**. Pasan los e2e de Finanzas, Papelera y Buscar (68).
 
+- Los cobros que ya tocaban y falten se crean al abrir Membresías o Inicio (hasta 60 días atrás, solo desde la última vez que se guardó la membresía), sin depender de la tarea diaria.
+
 ## Pendiente
 - Ver todo en pantalla. `tsc`, `eslint` y los e2e de Finanzas (53) y Tareas (14) pasan. Hay que reiniciar y desplegar la API.

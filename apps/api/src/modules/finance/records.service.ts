@@ -5,6 +5,7 @@ import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
 import { toCard, toCategory, toDebt, toMembership, toSaving, toTransaction } from './finance-mappers.js'
 import { MembershipChargesRepository } from './membership-charges.repository.js'
+import { MembershipChargesService } from './membership-charges.service.js'
 import { MembershipsRepository } from './memberships.repository.js'
 import { SavingsRepository } from './savings.repository.js'
 import { SettingsRepository } from './settings.repository.js'
@@ -25,6 +26,7 @@ export class RecordsService {
     @Inject(MembershipsRepository) private readonly membershipsRepository: MembershipsRepository,
     @Inject(SettingsRepository) private readonly settingsRepository: SettingsRepository,
     @Inject(MembershipChargesRepository) private readonly chargesRepository: MembershipChargesRepository,
+    @Inject(MembershipChargesService) private readonly chargesService: MembershipChargesService,
   ) {}
 
   // Todo lo que necesitan las cinco pestañas. `from` es el primer día que interesa de los movimientos (el
@@ -75,6 +77,7 @@ export class RecordsService {
   // Lo mínimo que leen Inicio ("Próximos pagos"), la Agenda y la pestaña Membresías: las membresías (activas y
   // en pausa), las tarjetas con las que se pagan y los cobros de los últimos 60 días (más los pendientes).
   async getMemberships(userId: string) {
+    await this.chargesService.ensureDue(userId)
     const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
     const [cards, memberships, charges] = await Promise.all([
       this.cardsRepository.findLive(userId),

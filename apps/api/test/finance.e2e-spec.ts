@@ -10,7 +10,7 @@ import { AppModule } from '../src/app.module.js'
 import { DB } from '../src/common/db/db.module.js'
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js'
 import { profiles } from '../src/db/schema/_shared.js'
-import { cards, membershipCharges } from '../src/db/schema/finance.js'
+import { cards, membershipCharges, memberships } from '../src/db/schema/finance.js'
 import { createTestUser, deleteTestUser, type TestUser } from './helpers/test-users.js'
 
 function authHeader(user: TestUser) {
@@ -223,6 +223,30 @@ describe('Finanzas (e2e)', () => {
       const zeroed = await post(userB, '/v1/finance/clear', { confirm: true, period: '1998-03-1', parts: ['left'] }).expect(200)
       expect(zeroed.body).toEqual({ transactions: 0, adjusted: true })
       expect((await records(userB, '1998-04-01')).openingBalanceCents).toBe(0)
+    })
+  })
+
+  describe('cobros que faltaban', () => {
+    it('se crean al leer, una sola vez y desde que se guardó la membresía', async () => {
+      const weekly = { userId: userB.id, amountCents: 5_000, cadence: 'weekly' as const, chargeWeekday: 3 }
+      const monthAgo = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)
+      const rows = await db
+        .insert(memberships)
+        .values([
+          { ...weekly, name: 'Atrasada', updatedAt: monthAgo },
+          { ...weekly, name: 'En pausa', updatedAt: monthAgo, status: 'paused' as const },
+        ])
+        .returning()
+      const chargesOf = async (membershipId: string) => {
+        const res = await get(userB, '/v1/finance/memberships').expect(200)
+        return (res.body.charges as { membershipId: string; status: string }[]).filter((item) => item.membershipId === membershipId)
+      }
+
+      const first = await chargesOf(rows[0]!.id)
+      expect([4, 5]).toContain(first.length)
+      expect(first.every((item) => item.status === 'pending')).toBe(true)
+      expect(await chargesOf(rows[0]!.id)).toHaveLength(first.length)
+      expect(await chargesOf(rows[1]!.id)).toHaveLength(0)
     })
   })
 

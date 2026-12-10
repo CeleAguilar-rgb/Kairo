@@ -11,6 +11,7 @@ import { FinanceClearRepository } from './finance-clear.repository.js'
 import { FinanceUndoController } from './finance-undo.controller.js'
 import { FinanceUndoService } from './finance-undo.service.js'
 import { MembershipChargesRepository } from './membership-charges.repository.js'
+import { MembershipChargesService } from './membership-charges.service.js'
 import { MembershipsController } from './memberships.controller.js'
 import { MembershipsRepository } from './memberships.repository.js'
 import { MembershipsService } from './memberships.service.js'
@@ -58,6 +59,7 @@ import { FinanceSearch } from './finance.search.js'
     DebtsRepository,
     MembershipsRepository,
     MembershipChargesRepository,
+    MembershipChargesService,
     SettingsRepository,
     FinanceTrash,
     FinanceSearch,

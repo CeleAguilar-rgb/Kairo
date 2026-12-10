@@ -5,6 +5,7 @@ import { CategoriesRepository } from './categories.repository.js'
 import { toCard, toMembership } from './finance-mappers.js'
 import { encodeFinanceUndo } from './finance-undo.js'
 import { MembershipChargesRepository } from './membership-charges.repository.js'
+import { MembershipChargesService } from './membership-charges.service.js'
 import { MembershipsRepository } from './memberships.repository.js'
 import { TransactionsRepository } from './transactions.repository.js'
 
@@ -16,6 +17,7 @@ export class MembershipsService {
     @Inject(MembershipsRepository) private readonly repository: MembershipsRepository,
     @Inject(CardsRepository) private readonly cardsRepository: CardsRepository,
     @Inject(MembershipChargesRepository) private readonly chargesRepository: MembershipChargesRepository,
+    @Inject(MembershipChargesService) private readonly chargesService: MembershipChargesService,
     @Inject(CategoriesRepository) private readonly categoriesRepository: CategoriesRepository,
     @Inject(TransactionsRepository) private readonly transactionsRepository: TransactionsRepository,
   ) {}
@@ -80,6 +82,8 @@ export class MembershipsService {
     }
 
     if (membershipId === null) return toMembership(await this.repository.create(userId, data))
+    // Antes de cambiarla se completan los cobros que ya tocaban con los datos de antes.
+    await this.chargesService.ensureDue(userId)
     const row = await this.repository.update(userId, membershipId, data)
     if (!row) throw this.membershipNotFound()
     return toMembership(row)
