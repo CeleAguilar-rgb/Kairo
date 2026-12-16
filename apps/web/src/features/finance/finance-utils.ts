@@ -180,6 +180,8 @@ export function totalsOf(transactions: Transaction[]): MonthTotals {
   // Lo comprado a crédito cuenta como gasto, pero todavía no sale de tu bolsillo.
   let creditCents = 0
   for (const transaction of transactions) {
+    // Pasar dinero entre tus cuentas no cambia nada de esto.
+    if (transaction.kind === 'transfer') continue
     if (transaction.kind === 'income') incomeCents += transaction.amountCents
     else if (transaction.kind === 'expense') {
       expenseCents += transaction.amountCents
@@ -553,6 +555,7 @@ export function movementTitle(transaction: Transaction, lookup: FinanceLookup): 
   if (transaction.kind === 'saving_deposit') return 'Ahorro'
   if (transaction.kind === 'saving_withdrawal') return 'Retiro de ahorro'
   if (isAdjustment(transaction)) return 'Ajuste'
+  if (transaction.kind === 'transfer') return 'Dinero pasado'
   return 'Pago de deuda'
 }
 
@@ -566,19 +569,41 @@ export function shortDay(date: IsoDate, today: IsoDate): string {
 // "Comida fuera · Débito ••4417" (y, si se pide, "· hoy").
 export function movementSub(transaction: Transaction, lookup: FinanceLookup, today?: IsoDate): string {
   const category = categoryOf(transaction, lookup.categories)
+  if (transaction.kind === 'transfer') {
+    const name = (id?: string | null) => {
+      const account = lookup.cards.find((item) => item.id === id)
+      return account ? cardLabel(account) : 'Otra cuenta'
+    }
+    const route = `${name(transaction.cardId)} → ${name(transaction.toCardId)}`
+    return today ? `${route} · ${shortDay(transaction.occurredOn, today)}` : route
+  }
   const label =
     category?.name ??
     (transaction.kind === 'saving_deposit' ? 'Ahorro' : transaction.kind === 'saving_withdrawal' ? 'Retiro de ahorro' : isAdjustment(transaction) ? 'Ajuste' : 'Deuda')
   const card = lookup.cards.find((item) => item.id === transaction.cardId)
   const parts = [label]
   if (card) parts.push(transaction.kind === 'debt_payment' ? `desde ${cardLabel(card)}` : cardLabel(card))
-  if (transaction.onCredit) parts.push('a crédito')
+  const paidWith = lookup.cards.find((item) => item.id === transaction.paidWithCardId)
+  if (paidWith) parts.push(`pagado con ${cardLabel(paidWith)}`)
+  if (transaction.onCredit && transaction.installments) {
+    const n = transaction.installments
+    const share = formatMoney(Math.floor(transaction.amountCents / n))
+    parts.push(today ? `a ${n} meses` : `${installmentNumber(transaction.occurredOn, n)} de ${n} · ${share} al mes`)
+  } else if (transaction.onCredit) parts.push('a crédito')
   if (today) parts.push(shortDay(transaction.occurredOn, today))
   return parts.join(' · ')
 }
 
-// "+$17,000" o "−$320"
+// Por qué mensualidad va una compra a `n` meses: la 1 el mes en que se compró, y no pasa de la última.
+function installmentNumber(occurredOn: IsoDate, n: number): number {
+  const now = new Date()
+  const elapsed = (now.getFullYear() - Number(occurredOn.slice(0, 4))) * 12 + now.getMonth() + 1 - Number(occurredOn.slice(5, 7))
+  return Math.min(n, Math.max(1, elapsed + 1))
+}
+
+// "+$17,000" o "−$320". Pasar dinero va sin signo: no entra ni sale.
 export function movementAmountText(transaction: Transaction): string {
+  if (transaction.kind === 'transfer') return formatMoney(transaction.amountCents, transaction.currency)
   return formatMoney(isIncoming(transaction) ? transaction.amountCents : -transaction.amountCents, transaction.currency, { sign: true })
 }
 
@@ -619,7 +644,7 @@ export function inOutTotals(transactions: Transaction[]) {
   let inCents = 0
   let outCents = 0
   for (const transaction of transactions) {
-    if (isAdjustment(transaction)) continue
+    if (isAdjustment(transaction) || transaction.kind === 'transfer') continue
     if (isIncoming(transaction)) inCents += transaction.amountCents
     else outCents += transaction.amountCents
   }

@@ -1,8 +1,9 @@
 import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common'
-import { type CardCreditInput, cardCreditSchema, type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
+import { type CardCreditInput, cardCreditSchema, type CashBalanceInput, cashBalanceSchema, type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
 import { CurrentUser } from '../../auth/current-user.decorator.js'
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js'
 import { CardDebtsService } from './card-debts.service.js'
+import { CashService } from './cash.service.js'
 import { MembershipsService } from './memberships.service.js'
 
 @Controller('finance')
@@ -11,7 +12,14 @@ export class MembershipsController {
   constructor(
     @Inject(MembershipsService) private readonly membershipsService: MembershipsService,
     @Inject(CardDebtsService) private readonly cardDebtsService: CardDebtsService,
+    @Inject(CashService) private readonly cashService: CashService,
   ) {}
+
+  // "Esto es lo que traigo en efectivo".
+  @Put('cash')
+  setCash(@CurrentUser() userId: string, @Body(new ZodValidationPipe(cashBalanceSchema)) body: CashBalanceInput) {
+    return this.cashService.setBalance(userId, body.balanceCents)
+  }
 
   @Post('memberships')
   create(@CurrentUser() userId: string, @Body(new ZodValidationPipe(membershipSchema)) body: MembershipInput) {

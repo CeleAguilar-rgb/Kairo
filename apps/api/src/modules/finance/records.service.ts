@@ -50,7 +50,12 @@ export class RecordsService {
       this.settingsRepository.find(userId),
     ])
 
-    const [creditTotals, cardDebts] = await Promise.all([this.transactionsRepository.creditTotals(userId), this.cardDebtsService.summaries(userId)])
+    const cashCards = cards.filter((card) => card.kind === 'cash')
+    const [creditTotals, cardDebts, cashMoved] = await Promise.all([
+      this.transactionsRepository.creditTotals(userId),
+      this.cardDebtsService.summaries(userId),
+      this.transactionsRepository.movedIn(userId, cashCards.map((card) => card.id)),
+    ])
 
     // Un gasto cuya categoría ya no está (se borró) se cuenta en "Otros"; un ingreso, en "Otro". Los
     // movimientos no se tocan al borrar la categoría: por eso "Deshacer" no tiene que mover nada.
@@ -71,6 +76,8 @@ export class RecordsService {
       }),
       // Lo que te quedaba antes de `from`: de aquí arranca el sobrante que pasa de un mes a otro (decisión #65).
       openingBalanceCents,
+      // Cuánto se trae en efectivo, entre todas sus cuentas de efectivo. null = todavía no tiene ninguna.
+      cashBalanceCents: cashCards.length > 0 ? cashMoved + cashCards.reduce((sum, card) => sum + card.balanceAdjustCents, 0) : null,
       savings: savings.map((row) => toSaving(row, savedTotals.get(row.id) ?? 0)),
       debts: debts.map((row) => {
         const paid = debtTotals.get(row.id) ?? { paidCents: 0, lastPaymentOn: null }

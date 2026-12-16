@@ -71,6 +71,12 @@ export type Transaction = {
   repeatMonthly: boolean
   // Compra con tarjeta de crédito: cuenta como gasto pero no baja "Te queda".
   onCredit?: boolean
+  // "Ya la pagué": con qué cuenta se pagó al momento esta compra con la de crédito.
+  paidWithCardId?: string | null
+  // Meses sin intereses de una compra a crédito.
+  installments?: number | null
+  // Solo 'transfer': la cuenta a la que llega el dinero.
+  toCardId?: string | null
 }
 
 export type SavingGoal = {
@@ -99,6 +105,8 @@ export type CardDebt = {
   name: string
   owedCents: number
   monthlyPaymentCents: number | null
+  // Lo que toca pagar en `dueOn`: lo de cada mes más las compras a meses que sigan corriendo.
+  paymentCents?: number
   dueOn: IsoDate | null
 }
 
@@ -162,6 +170,8 @@ export type FinanceRecords = {
   // Lo que te quedaba antes del primer día de `transactions` (ingresos − gastos − ahorro − pagos de deuda de
   // todo lo anterior). Con eso y los movimientos se arma lo que pasa de un mes a otro (decisión #65).
   openingBalanceCents: number
+  // Cuánto se trae en efectivo. null = todavía no tiene cuenta de efectivo.
+  cashBalanceCents?: number | null
 }
 
 // Lo mínimo que leen Inicio, la Agenda y Membresías (`GET /finance/memberships`).
@@ -282,6 +292,16 @@ export type MovementsView = {
   cards: PaymentCard[]
   savings: SavingGoal[]
   debts: DebtView[]
+}
+
+export type CashView = {
+  // null = todavía no ha dicho cuánto trae.
+  balanceCents: number | null
+  // Lo que entró o salió en efectivo, del más nuevo al más viejo.
+  transactions: Transaction[]
+  lookup: FinanceLookup
+  cashCardId: string | null
+  debitCards: PaymentCard[]
 }
 
 export type SavingsDebtsView = {

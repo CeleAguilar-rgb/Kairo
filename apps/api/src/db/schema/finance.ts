@@ -7,7 +7,7 @@ export const cardColorEnum = app.enum('card_color', ['ink', 'lavender', 'sand', 
 export const categoryKindEnum = app.enum('category_kind', ['expense', 'income'])
 export const categoryColorEnum = app.enum('category_color', ['lavender', 'lavender_soft', 'sand', 'peach', 'cream'])
 export const categoryIconEnum = app.enum('category_icon', ['cart', 'food', 'car', 'card', 'star', 'heart', 'dots', 'tag', 'income', 'gift'])
-export const transactionKindEnum = app.enum('transaction_kind', ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment', 'adjustment_in', 'adjustment_out'])
+export const transactionKindEnum = app.enum('transaction_kind', ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment', 'adjustment_in', 'adjustment_out', 'transfer'])
 export const debtKindEnum = app.enum('debt_kind', ['person', 'card', 'loan', 'other'])
 export const membershipCadenceEnum = app.enum('membership_cadence', ['monthly', 'yearly', 'weekly'])
 export const membershipStatusEnum = app.enum('membership_status', ['active', 'paused'])
@@ -33,6 +33,9 @@ export const cards = app
       // Solo crédito: día de corte y día límite de pago.
       cutDay: integer('cut_day'),
       dueDay: integer('due_day'),
+      // Solo efectivo: lo que se suma a sus movimientos para llegar a lo que la persona dice que trae (con cuánto
+      // empezó y sus correcciones). No mueve "Te queda".
+      balanceAdjustCents: bigint('balance_adjust_cents', { mode: 'number' }).notNull().default(0),
     },
     (table) => [
       check('cards_last4_format', sql`${table.last4} is null or ${table.last4} ~ '^[0-9]{4}$'`),
@@ -164,9 +167,16 @@ export const transactions = app
       // Compra hecha con una tarjeta de crédito que lleva su deuda: cuenta como gasto pero no baja "Te queda" (lo
       // baja el pago de la tarjeta). La pone la base sola al guardar (transactions.repository.ts).
       onCredit: boolean('on_credit').notNull().default(false),
+      // "Ya la pagué": compra con la de crédito que se pagó al momento con esta otra cuenta. No es a crédito.
+      paidWithCardId: uuid('paid_with_card_id').references(() => cards.id, { onDelete: 'set null' }),
+      // Meses sin intereses de una compra a crédito. Nulo = de contado.
+      installments: integer('installments'),
+      // Solo 'transfer': la cuenta a la que llega el dinero.
+      toCardId: uuid('to_card_id').references(() => cards.id, { onDelete: 'set null' }),
     },
     (table) => [
       check('transactions_amount_positive', sql`${table.amountCents} > 0`),
+      check('transactions_installments_range', sql`${table.installments} is null or ${table.installments} between 2 and 60`),
       // Las pantallas piden "los movimientos de un mes" y "desde tal día": por persona y por fecha.
       index('transactions_user_date_idx').on(table.userId, table.occurredOn),
     ],

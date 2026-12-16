@@ -49,6 +49,13 @@ export class CardsRepository {
       .then((rows) => rows[0])
   }
 
+  async setBalanceAdjust(userId: string, id: string, balanceAdjustCents: number) {
+    await this.db
+      .update(cards)
+      .set({ balanceAdjustCents, updatedAt: new Date() })
+      .where(and(eq(cards.id, id), eq(cards.userId, userId), isNull(cards.deletedAt)))
+  }
+
   async create(userId: string, data: NewCard) {
     const [row] = await this.db.insert(cards).values({ userId, ...data }).returning()
     if (!row) throw new Error('No se pudo crear la tarjeta.')

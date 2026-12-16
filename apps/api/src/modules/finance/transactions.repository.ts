@@ -17,11 +17,14 @@ export type NewTransaction = {
   savingId: string | null
   debtId: string | null
   repeatMonthly: boolean
+  paidWithCardId?: string | null
+  installments?: number | null
+  toCardId?: string | null
 }
 
 // ¿Es una compra con una tarjeta que lleva su deuda? Lo decide la base al guardar, nunca quien manda la petición.
 const onCreditOf = (userId: string, data: NewTransaction) =>
-  data.kind === 'expense' && data.cardId
+  data.kind === 'expense' && data.cardId && !data.paidWithCardId
     ? sql<boolean>`exists (select 1 from ${debts} where ${debts.cardId} = ${data.cardId} and ${debts.userId} = ${userId} and ${debts.deletedAt} is null)`
     : sql<boolean>`false`
 
@@ -81,7 +84,7 @@ export class TransactionsRepository {
         updatedAt: new Date(),
         // Si sigue siendo la misma compra con la misma tarjeta, conserva lo que era: corregir una compra vieja no
         // la vuelve "a crédito".
-        onCredit: sql`case when ${transactions.kind} = ${data.kind} and ${transactions.cardId} is not distinct from ${data.cardId} then ${transactions.onCredit} else ${onCreditOf(userId, data)} end`,
+        onCredit: sql`case when ${transactions.kind} = ${data.kind} and ${transactions.cardId} is not distinct from ${data.cardId} and (${transactions.paidWithCardId} is null) = ${!data.paidWithCardId}::boolean then ${transactions.onCredit} else ${onCreditOf(userId, data)} end`,
       })
       .where(and(eq(transactions.id, id), eq(transactions.userId, userId), isNull(transactions.deletedAt)))
       .returning()
@@ -135,6 +138,36 @@ export class TransactionsRepository {
       .where(and(eq(transactions.userId, userId), eq(transactions.onCredit, true), isNull(transactions.deletedAt), isNotNull(transactions.cardId)))
       .groupBy(transactions.cardId)
     return new Map(rows.map((row) => [row.cardId as string, Number(row.total)]))
+  }
+
+  // Las compras a meses sin intereses que suben la deuda de alguna tarjeta: con ellas se arma el pago del mes.
+  installmentPurchases(userId: string) {
+    return this.db
+      .select({ cardId: transactions.cardId, amountCents: transactions.amountCents, occurredOn: transactions.occurredOn, installments: transactions.installments })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), eq(transactions.onCredit, true), isNull(transactions.deletedAt), isNotNull(transactions.cardId), isNotNull(transactions.installments)))
+  }
+
+  // Lo que los movimientos vivos le han sumado y restado a unas cuentas (el efectivo). Lo que se pagó al momento
+  // con otra cuenta sale de esa otra, no de la tarjeta con la que se compró.
+  async movedIn(userId: string, cardIds: string[]): Promise<number> {
+    if (cardIds.length === 0) return 0
+    const ids = sql.join(cardIds.map((id) => sql`${id}::uuid`), sql`, `)
+    const [row] = await this.db
+      .select({
+        total: sql<string>`coalesce(sum(case
+          when ${transactions.kind} = 'transfer' then
+            (case when ${transactions.toCardId} in (${ids}) then ${transactions.amountCents} else 0 end)
+            - (case when ${transactions.cardId} in (${ids}) then ${transactions.amountCents} else 0 end)
+          when ${transactions.paidWithCardId} is not null then
+            (case when ${transactions.paidWithCardId} in (${ids}) then -${transactions.amountCents} else 0 end)
+          when ${transactions.cardId} in (${ids}) then
+            (case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end)
+          else 0 end), 0)`,
+      })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt)))
+    return Number(row?.total ?? 0)
   }
 
   // Lo pagado de una deuda: la suma de sus pagos.
@@ -197,7 +230,7 @@ export class TransactionsRepository {
         total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
       })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), eq(transactions.onCredit, false), lt(transactions.occurredOn, from)))
+      .where(and(eq(transactions.userId, userId), isNull(transactions.deletedAt), ne(transactions.kind, 'transfer'), eq(transactions.onCredit, false), lt(transactions.occurredOn, from)))
     return Number(row?.total ?? 0)
   }
 

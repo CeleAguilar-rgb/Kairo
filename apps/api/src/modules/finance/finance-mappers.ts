@@ -36,6 +36,9 @@ export function toTransaction(row: TransactionRow, categoryId: string | null = r
     membershipId: row.membershipId,
     repeatMonthly: row.repeatMonthly,
     onCredit: row.onCredit,
+    paidWithCardId: row.paidWithCardId,
+    installments: row.installments,
+    toCardId: row.toCardId,
   }
 }
 

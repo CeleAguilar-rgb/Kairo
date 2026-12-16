@@ -39,6 +39,7 @@ import type {
   BudgetView,
   CardDebt,
   CardView,
+  CashView,
   ChargeRow,
   FinanceRecords,
   FinanceSummary,
@@ -181,6 +182,23 @@ export async function getMovements(raw?: string): Promise<MovementsView> {
     cards: world.cards,
     savings: world.savings,
     debts: world.debts.map(debtView),
+  }
+}
+
+// Efectivo: cuánto se trae y lo que se ha movido en efectivo (de la ventana de 6 meses, los últimos 40).
+export async function getCash(): Promise<{ view: CashView; today: IsoDate }> {
+  const { world, ctx } = await loadFinance()
+  const cashIds = new Set(allCards(world).filter((card) => card.kind === 'cash').map((card) => card.id))
+  const touches = world.transactions.filter((item) => (item.paidWithCardId ? cashIds.has(item.paidWithCardId) : Boolean(item.cardId && cashIds.has(item.cardId)) || Boolean(item.toCardId && cashIds.has(item.toCardId))))
+  return {
+    today: ctx.today,
+    view: {
+      balanceCents: world.cashBalanceCents ?? null,
+      transactions: touches.slice(0, 40),
+      lookup: { categories: world.categories, cards: allCards(world) },
+      cashCardId: world.cards.find((card) => card.kind === 'cash')?.id ?? null,
+      debitCards: world.cards.filter((card) => card.kind === 'debit'),
+    },
   }
 }
 

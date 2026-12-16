@@ -1,6 +1,7 @@
 'use server'
 
 import {
+  cashBalanceSchema,
   type ClearFinancePart,
   financeIdSchema,
   financePeriodSchema,
@@ -126,6 +127,19 @@ export async function adjustLeftAction(period: string, realCents: unknown): Prom
     return { ok: true, diffCents }
   } catch {
     return { ok: false, message: 'No pudimos corregir. Intenta de nuevo.' }
+  }
+}
+
+// Efectivo: "esto es lo que traigo". No anota ningún movimiento ni mueve "Te queda".
+export async function setCashBalanceAction(raw: unknown): Promise<FinanceActionResult> {
+  const parsed = cashBalanceSchema.safeParse({ balanceCents: raw })
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error.issues) }
+  try {
+    await api.put('/finance/cash', parsed.data)
+    refresh()
+    return { ok: true }
+  } catch (error) {
+    return apiFailure(error, 'No pudimos guardar tu efectivo. Intenta de nuevo.')
   }
 }
 

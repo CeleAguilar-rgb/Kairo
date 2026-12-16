@@ -140,6 +140,7 @@ div.row {
 }
 
 /* Ajuste de "Te queda": ni ingreso ni gasto */
+.kind_transfer,
 .kind_adjustment_in,
 .kind_adjustment_out {
   background: var(--surface-muted);

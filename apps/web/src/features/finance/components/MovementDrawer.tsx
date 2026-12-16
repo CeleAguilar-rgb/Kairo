@@ -1,6 +1,6 @@
 'use client'
 
-import { transactionSchema, TRANSACTION_FORM_KINDS, type TransactionKind } from '@kairo/shared'
+import { INSTALLMENT_OPTIONS, transactionSchema, TRANSACTION_FORM_KINDS, type TransactionKind } from '@kairo/shared'
 import { useState, useTransition, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -68,6 +68,11 @@ function MovementForm({ transaction, today, view, onClose, onSaved, onDeleted }:
   const [occurredOn, setOccurredOn] = useState(transaction?.occurredOn ?? today)
   const [repeat, setRepeat] = useState(transaction?.repeatMonthly ?? false)
   const [note, setNote] = useState(transaction?.note ?? '')
+  const [paidNow, setPaidNow] = useState(Boolean(transaction?.paidWithCardId))
+  const sources = cards.filter((card) => card.kind !== 'credit')
+  const [paidWithId, setPaidWithId] = useState(transaction?.paidWithCardId ?? sources.find((card) => card.kind === 'debit')?.id ?? sources[0]?.id ?? '')
+  const [installments, setInstallments] = useState<number | null>(transaction?.installments ?? null)
+  const [toCardId, setToCardId] = useState(transaction?.toCardId ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirming, setConfirming] = useState(false)
 
@@ -77,10 +82,15 @@ function MovementForm({ transaction, today, view, onClose, onSaved, onDeleted }:
   // "De ahorro" solo aparece al corregir un retiro; los retiros nuevos se hacen desde Ahorros y deudas.
   // Un ajuste (de "Corregir" o de limpiar) se puede cambiar o borrar, pero no volverse otro tipo.
   const kinds: TransactionKind[] =
-    kind === 'adjustment_in' || kind === 'adjustment_out' ? [kind] : kind === 'saving_withdrawal' ? [...TRANSACTION_FORM_KINDS, 'saving_withdrawal'] : [...TRANSACTION_FORM_KINDS]
+    kind === 'adjustment_in' || kind === 'adjustment_out' || kind === 'transfer' ? [kind] : kind === 'saving_withdrawal' ? [...TRANSACTION_FORM_KINDS, 'saving_withdrawal'] : [...TRANSACTION_FORM_KINDS]
   const categorized = kind === 'expense' || kind === 'income'
   const isSaving = kind === 'saving_deposit' || kind === 'saving_withdrawal'
   const moneyIn = kind === 'income' || kind === 'saving_withdrawal' || kind === 'adjustment_in'
+  const isTransfer = kind === 'transfer'
+  // Con una tarjeta de crédito, un gasto puede ser "ya la pagué" (no sube la deuda) o quedar a meses.
+  const withCredit = kind === 'expense' && cards.some((card) => card.id === cardId && card.kind === 'credit')
+  const creditHasDebt = debts.some((debt) => debt.cardId === cardId)
+  const accountOptions = (list: typeof cards) => list.map((card) => ({ value: card.id, label: cardLabel(card) }))
   const visibleCategories = categories.filter((category) => category.kind === (kind === 'income' ? 'income' : 'expense'))
 
   function pickKind(next: TransactionKind) {
@@ -102,6 +112,9 @@ function MovementForm({ transaction, today, view, onClose, onSaved, onDeleted }:
       savingId: isSaving ? savingId || null : null,
       debtId: kind === 'debt_payment' ? debtId || null : null,
       repeatMonthly: repeat,
+      paidWithCardId: withCredit && paidNow ? paidWithId || null : null,
+      installments: withCredit && !paidNow && creditHasDebt ? installments : null,
+      toCardId: isTransfer ? toCardId || null : null,
     })
     if (!parsed.success) {
       const found = fieldErrors(parsed.error.issues)
@@ -273,7 +286,7 @@ function MovementForm({ transaction, today, view, onClose, onSaved, onDeleted }:
                 setCardId(event.target.value)
                 clearError('cardId')
               }}
-              options={[...cards.map((card) => ({ value: card.id, label: cardLabel(card) })), { value: '', label: 'Sin cuenta' }]}
+              options={isTransfer ? accountOptions(sources) : [...accountOptions(cards), { value: '', label: 'Sin cuenta' }]}
             />
             {errors.cardId ? <span className={styles.error}>{errors.cardId}</span> : null}
           </div>
@@ -282,10 +295,69 @@ function MovementForm({ transaction, today, view, onClose, onSaved, onDeleted }:
           </div>
         </div>
 
-        <div className={styles.repeat}>
-          <Toggle checked={repeat} onToggle={() => setRepeat((current) => !current)} label="Se repite cada mes" />
-          <span>Se repite cada mes</span>
-        </div>
+        {isTransfer ? (
+          <div className={styles.field}>
+            <Select id="mv-to-card" label="Llega a" value={toCardId} onChange={(event) => setToCardId(event.target.value)} options={accountOptions(sources)} />
+            {errors.toCardId ? <span className={styles.error}>{errors.toCardId}</span> : null}
+          </div>
+        ) : null}
+
+        {withCredit ? (
+          <>
+            <div className={styles.field}>
+              <div className={styles.repeat}>
+                <Toggle checked={paidNow} onToggle={() => setPaidNow((current) => !current)} label="Ya la pagué" />
+                <span>Ya la pagué</span>
+              </div>
+              <p className={styles.hint}>
+                {paidNow
+                  ? 'No sube la deuda de tu tarjeta. El dinero sale de la cuenta que elijas.'
+                  : creditHasDebt
+                    ? 'Esto se suma a la deuda de tu tarjeta y no baja “Te queda” hasta que la pagues.'
+                    : 'Esta tarjeta no lleva su deuda todavía. Para que suba, ponle cuánto debes hoy en Membresías, en la tarjeta.'}
+              </p>
+            </div>
+            {paidNow ? (
+              sources.length > 0 ? (
+                <Select id="mv-paid-with" label="¿Con qué la pagaste?" value={paidWithId} onChange={(event) => setPaidWithId(event.target.value)} options={accountOptions(sources)} />
+              ) : (
+                <p className={styles.note}>Primero agrega tu tarjeta de débito o pon cuánto traes en efectivo.</p>
+              )
+            ) : creditHasDebt ? (
+              <div className={styles.field}>
+                <span className={styles.label} id="mv-installments-label">
+                  ¿A meses sin intereses?
+                </span>
+                <ChipRow role="radiogroup" aria-labelledby="mv-installments-label" className={styles.categories}>
+                  {[null, ...INSTALLMENT_OPTIONS].map((option) => (
+                    <button
+                      key={option ?? 'no'}
+                      type="button"
+                      role="radio"
+                      aria-checked={installments === option}
+                      className={[styles.category, installments === option ? styles.categoryOn : null].filter(Boolean).join(' ')}
+                      onClick={() => setInstallments(option)}
+                    >
+                      {option ?? 'No'}
+                    </button>
+                  ))}
+                </ChipRow>
+                {installments && amountCents ? (
+                  <p className={styles.hint}>
+                    {formatMoney(Math.floor(amountCents / installments))} al mes durante {installments} meses.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+
+        {isTransfer ? null : (
+          <div className={styles.repeat}>
+            <Toggle checked={repeat} onToggle={() => setRepeat((current) => !current)} label="Se repite cada mes" />
+            <span>Se repite cada mes</span>
+          </div>
+        )}
 
         <Input
           id="mv-note"

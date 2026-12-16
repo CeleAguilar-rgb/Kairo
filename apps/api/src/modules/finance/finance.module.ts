@@ -5,6 +5,7 @@ import { BudgetController } from './budget.controller.js'
 import { BudgetService } from './budget.service.js'
 import { CardDebtsService } from './card-debts.service.js'
 import { CardsRepository } from './cards.repository.js'
+import { CashService } from './cash.service.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { DebtsRepository } from './debts.repository.js'
 import { FinanceClearController } from './finance-clear.controller.js'
@@ -62,6 +63,7 @@ import { FinanceSearch } from './finance.search.js'
     MembershipChargesRepository,
     MembershipChargesService,
     CardDebtsService,
+    CashService,
     SettingsRepository,
     FinanceTrash,
     FinanceSearch,

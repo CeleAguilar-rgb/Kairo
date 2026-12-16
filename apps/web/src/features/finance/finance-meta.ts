@@ -43,6 +43,7 @@ export const TRANSACTION_KIND_LABEL: Record<TransactionKind, string> = {
   debt_payment: 'Pago deuda',
   adjustment_in: 'Ajuste',
   adjustment_out: 'Ajuste',
+  transfer: 'Pasar dinero',
 }
 
 // Los tipos que entran dinero a tu bolsillo (el resto sale o se aparta).

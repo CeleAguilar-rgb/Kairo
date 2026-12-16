@@ -24,8 +24,8 @@ export function PaymentsCard({ payments, budgets, cardPayments, today }: { payme
   const rows = [
     ...payments.map((payment) => ({ id: payment.id, name: payment.name, on: payment.nextChargeOn, amountCents: payment.amountCents, currency: payment.currency, detail: payment.card ? cardLabel(payment.card) : null })),
     ...cardPayments.flatMap((debt) =>
-      debt.dueOn && debt.monthlyPaymentCents
-        ? [{ id: debt.debtId, name: `Pagar ${debt.name}`, on: debt.dueOn, amountCents: Math.min(debt.monthlyPaymentCents, debt.owedCents), currency: 'MXN', detail: `Debes ${formatMoney(debt.owedCents)}` }]
+      debt.dueOn && (debt.paymentCents ?? debt.monthlyPaymentCents)
+        ? [{ id: debt.debtId, name: `Pagar ${debt.name}`, on: debt.dueOn, amountCents: Math.min(debt.paymentCents ?? debt.monthlyPaymentCents ?? 0, debt.owedCents), currency: 'MXN', detail: `Debes ${formatMoney(debt.owedCents)}` }]
         : [],
     ),
   ]

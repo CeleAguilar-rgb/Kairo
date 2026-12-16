@@ -57,6 +57,25 @@ export class TransactionsService {
       throw new BadRequestException({ code: 'CARD_NOT_FOUND', message: 'Elige una cuenta.' })
     }
 
+    const paidWithCardId = input.kind === 'expense' ? input.paidWithCardId : null
+    const installments = input.kind === 'expense' ? input.installments : null
+    if (paidWithCardId !== null || installments !== null) {
+      const card = input.cardId ? await this.cardsRepository.findOne(userId, input.cardId) : undefined
+      if (card?.kind !== 'credit') throw new BadRequestException({ code: 'CARD_NOT_CREDIT', message: 'Elige una tarjeta de crédito.' })
+    }
+    if (paidWithCardId !== null) {
+      const source = await this.cardsRepository.findOne(userId, paidWithCardId)
+      if (!source || source.kind === 'credit') throw new BadRequestException({ code: 'PAID_WITH_INVALID', message: 'Elige con qué la pagaste: débito o efectivo.' })
+    }
+    if (installments !== null && !(await this.debtsRepository.findByCard(userId, input.cardId!).then((debt) => debt && !debt.deletedAt))) {
+      throw new BadRequestException({ code: 'CARD_WITHOUT_DEBT', message: 'Para comprar a meses, primero ponle a la tarjeta lo que debes hoy.' })
+    }
+    const toCardId = input.kind === 'transfer' ? input.toCardId : null
+    if (input.kind === 'transfer') {
+      const [from, to] = await Promise.all([input.cardId ? this.cardsRepository.findOne(userId, input.cardId) : undefined, toCardId ? this.cardsRepository.findOne(userId, toCardId) : undefined])
+      if (!from || !to || from.kind === 'credit' || to.kind === 'credit') throw new BadRequestException({ code: 'TRANSFER_INVALID', message: 'Elige de qué cuenta sale y a cuál llega.' })
+    }
+
     if (isCategorized) {
       const category = input.categoryId ? await this.categoriesRepository.findOne(userId, input.categoryId) : undefined
       // El tipo de la categoría (gasto / ingreso) se llama igual que el del movimiento.
@@ -97,6 +116,9 @@ export class TransactionsService {
       savingId: isSaving ? input.savingId : null,
       debtId: isDebt ? input.debtId : null,
       repeatMonthly: input.repeatMonthly,
+      paidWithCardId,
+      installments,
+      toCardId,
     }
   }
 

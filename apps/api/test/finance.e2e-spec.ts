@@ -244,6 +244,86 @@ describe('Finanzas (e2e)', () => {
     })
   })
 
+  describe('"Ya la pagué", meses sin intereses y efectivo', () => {
+    let creditId: string
+    let debitId: string
+    let cashId: string
+    let categoryId: string
+    const balances = async () => {
+      const now = (await get(userA, `/v1/finance/records?from=2090-01-01`).expect(200)).body as { openingBalanceCents: number; cashBalanceCents: number | null }
+      const summary = ((await get(userA, '/v1/finance/memberships').expect(200)).body.cardDebts as { cardId: string; owedCents: number; paymentCents: number; dueOn: string | null }[]).find((item) => item.cardId === creditId)
+      return { left: now.openingBalanceCents, cash: now.cashBalanceCents, owed: summary?.owedCents, payment: summary?.paymentCents }
+    }
+
+    beforeAll(async () => {
+      categoryId = (await category(userA, 'dining')).id
+      creditId = (await post(userA, '/v1/finance/cards', newCard({ name: 'La de crédito', kind: 'credit', last4: '1234', cutDay: 5, dueDay: 25 })).expect(201)).body.id
+      debitId = (await post(userA, '/v1/finance/cards', newCard({ name: 'La de débito' })).expect(201)).body.id
+      await put(userA, `/v1/finance/cards/${creditId}/credit`, { owedCents: 0, monthlyPaymentCents: null }).expect(200)
+      await put(userA, '/v1/finance/cash', { balanceCents: 100_000 }).expect(200)
+      cashId = (await records(userA)).cards.map((card) => card as { id: string; kind?: string }).find((card) => card.kind === 'cash')!.id
+    })
+
+    it('ponerle cuánto se trae en efectivo no mueve "Te queda"', async () => {
+      const before = await balances()
+      expect(before.cash).toBe(100_000)
+      await put(userA, '/v1/finance/cash', { balanceCents: 80_000 }).expect(200)
+      expect(await balances()).toEqual({ ...before, cash: 80_000 })
+      await put(userA, '/v1/finance/cash', { balanceCents: -1 }).expect(400)
+    })
+
+    it('"Ya la pagué" no sube la deuda, baja "Te queda" y sale de la cuenta elegida', async () => {
+      const before = await balances()
+      const paid = await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, paidWithCardId: cashId, amountCents: 30_000 })).expect(201)
+      expect(paid.body).toMatchObject({ onCredit: false, paidWithCardId: cashId })
+      expect(await balances()).toEqual({ ...before, left: before.left - 30_000, cash: before.cash! - 30_000 })
+
+      // Al quitarle el "ya la pagué" se vuelve una compra a crédito: sube la deuda y devuelve el dinero.
+      const edited = await patch(userA, `/v1/finance/transactions/${paid.body.id}`, newTransaction({ categoryId, cardId: creditId, amountCents: 30_000 })).expect(200)
+      expect(edited.body).toMatchObject({ onCredit: true, paidWithCardId: null })
+      expect(await balances()).toMatchObject({ left: before.left, cash: before.cash, owed: before.owed! + 30_000 })
+      await del(userA, `/v1/finance/transactions/${paid.body.id}`).expect(200)
+    })
+
+    it('solo se paga al momento una compra de crédito, y con una cuenta propia que no sea de crédito', async () => {
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: debitId, paidWithCardId: cashId })).expect(400)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, paidWithCardId: creditId })).expect(400)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, paidWithCardId: UNKNOWN_ID })).expect(400)
+      const foreign = (await post(userB, '/v1/finance/cards', newCard({ name: 'De Beto' })).expect(201)).body.id
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, paidWithCardId: foreign })).expect(400)
+    })
+
+    it('pasar dinero mueve el efectivo sin contar como gasto ni ingreso', async () => {
+      const before = await balances()
+      await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'transfer', cardId: debitId, toCardId: cashId, amountCents: 50_000 })).expect(201)
+      expect(await balances()).toEqual({ ...before, cash: before.cash! + 50_000 })
+      await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'transfer', cardId: cashId, toCardId: debitId, amountCents: 20_000 })).expect(201)
+      expect(await balances()).toEqual({ ...before, cash: before.cash! + 30_000 })
+
+      await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'transfer', cardId: cashId, toCardId: cashId })).expect(400)
+      await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'transfer', cardId: creditId, toCardId: cashId })).expect(400)
+      await post(userA, '/v1/finance/transactions', newTransaction({ kind: 'transfer', cardId: debitId, toCardId: UNKNOWN_ID })).expect(400)
+    })
+
+    it('a meses: la deuda sube completa y al pago del mes le toca su parte', async () => {
+      const before = await balances()
+      const bought = await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, amountCents: 600_000, installments: 6, occurredOn: TODAY })).expect(201)
+      expect(bought.body).toMatchObject({ onCredit: true, installments: 6 })
+      const after = await balances()
+      expect(after.owed).toBe(before.owed! + 600_000)
+      // Según el día en que corra la prueba, la siguiente fecha límite puede ser la primera mensualidad o caer antes.
+      expect([0, 100_000]).toContain(after.payment)
+    })
+
+    it('a meses solo con una tarjeta de crédito que lleva su deuda, con meses válidos y sin "ya la pagué"', async () => {
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: debitId, installments: 6 })).expect(400)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, installments: 7 })).expect(400)
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: creditId, installments: 6, paidWithCardId: cashId })).expect(400)
+      const bare = (await post(userA, '/v1/finance/cards', newCard({ name: 'Sin deuda', kind: 'credit', last4: '9999', cutDay: 5, dueDay: 25 })).expect(201)).body.id
+      await post(userA, '/v1/finance/transactions', newTransaction({ categoryId, cardId: bare, installments: 6 })).expect(400)
+    })
+  })
+
   describe('cobros que faltaban', () => {
     it('se crean al leer, una sola vez y desde que se guardó la membresía', async () => {
       const weekly = { userId: userB.id, amountCents: 5_000, cadence: 'weekly' as const, chargeWeekday: 3 }
@@ -777,13 +857,13 @@ describe('Finanzas (e2e)', () => {
       await del(userA, `/v1/finance/cards/${archived}`).expect(200)
 
       const full = await records(userA)
-      expect(keys(full)).toEqual(['archivedCards', 'budgetAlerts', 'cards', 'categories', 'debts', 'memberships', 'openingBalanceCents', 'savings', 'transactions'])
+      expect(keys(full)).toEqual(['archivedCards', 'budgetAlerts', 'cards', 'cashBalanceCents', 'categories', 'debts', 'memberships', 'openingBalanceCents', 'savings', 'transactions'])
 
       expect(keys(full.cards[0]!)).toEqual(['color', 'cutDay', 'dueDay', 'id', 'kind', 'last4', 'name'])
       expect(keys(full.archivedCards[0]!)).toEqual(['color', 'cutDay', 'dueDay', 'id', 'kind', 'last4', 'name'])
       expect(keys(full.categories[0]!)).toEqual(['color', 'icon', 'id', 'key', 'kind', 'limitCents', 'name'])
       expect(keys(full.transactions[0]!)).toEqual([
-        'amountCents', 'cardId', 'categoryId', 'concept', 'currency', 'debtId', 'id', 'kind', 'membershipId', 'note', 'occurredOn', 'onCredit', 'repeatMonthly', 'savingId',
+        'amountCents', 'cardId', 'categoryId', 'concept', 'currency', 'debtId', 'id', 'installments', 'kind', 'membershipId', 'note', 'occurredOn', 'onCredit', 'paidWithCardId', 'repeatMonthly', 'savingId', 'toCardId',
       ])
       expect(keys(full.savings[0]!)).toEqual(['dueOn', 'id', 'name', 'savedCents', 'targetCents'])
       expect(keys(full.debts[0]!)).toEqual(['annualInterestPct', 'cardId', 'id', 'kind', 'lastPaymentOn', 'monthlyPaymentCents', 'name', 'nextPaymentOn', 'paidCents', 'totalCents'])

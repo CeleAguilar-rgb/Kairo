@@ -12,13 +12,16 @@ export const FINANCE_MONTHS_BACK = 5
 
 // Tipo de un movimiento (docs/guides/data-model.md: `transactions.kind`). Ahorrar y pagar una deuda NO son
 // gastos: la plata sigue siendo tuya, y por eso se separan en el Resumen.
-export const TRANSACTION_KINDS = ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment', 'adjustment_in', 'adjustment_out'] as const
+export const TRANSACTION_KINDS = ['expense', 'income', 'saving_deposit', 'saving_withdrawal', 'debt_payment', 'adjustment_in', 'adjustment_out', 'transfer'] as const
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number]
 
 // Lo que se elige al escribir un movimiento (FinMovimientos): Gasto, Ingreso, A ahorro y Pago de deuda. El
 // retiro de un ahorro se hace desde Ahorros y deudas ("Retirar"); aquí solo se puede ver o corregir.
 export const TRANSACTION_FORM_KINDS = ['expense', 'income', 'saving_deposit', 'debt_payment'] as const
 export type TransactionFormKind = (typeof TRANSACTION_FORM_KINDS)[number]
+
+// A cuántos meses sin intereses se puede dejar una compra a crédito.
+export const INSTALLMENT_OPTIONS = [3, 6, 9, 12, 18, 24] as const
 
 // Cuentas con las que se paga. El canvas trae también "Efectivo": no lleva números ni día de corte.
 export const CARD_KINDS = ['debit', 'credit', 'cash'] as const

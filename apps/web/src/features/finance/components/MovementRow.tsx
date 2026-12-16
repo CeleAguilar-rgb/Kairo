@@ -22,6 +22,7 @@ function iconOf(transaction: Transaction, lookup: FinanceLookup) {
   if (transaction.kind === 'saving_deposit' || transaction.kind === 'saving_withdrawal') return FINANCE_ICON.saving
   if (transaction.kind === 'debt_payment') return FINANCE_ICON.debt
   if (transaction.kind === 'adjustment_in' || transaction.kind === 'adjustment_out') return FINANCE_ICON.wallet
+  if (transaction.kind === 'transfer') return FINANCE_ICON.repeat
   const category = categoryOf(transaction, lookup.categories)
   return CATEGORY_ICON_PATH[category?.icon ?? (transaction.kind === 'income' ? 'income' : 'dots')]
 }
@@ -58,7 +59,7 @@ export function MovementRow({ transaction, lookup, today, onOpen, highlighted = 
       type="button"
       className={[styles.row, styles.button, highlighted ? styles.highlighted : null].filter(Boolean).join(' ')}
       onClick={() => onOpen(transaction)}
-      aria-label={`${title}, ${incoming ? 'ingreso' : 'salida'} de ${amount.slice(1)}`}
+      aria-label={transaction.kind === 'transfer' ? `${title}, ${amount}` : `${title}, ${incoming ? 'ingreso' : 'salida'} de ${amount.slice(1)}`}
     >
       {content}
     </button>

@@ -17,6 +17,7 @@ const TABS: IconTabItem[] = [
     shortLabel: 'Ahorros',
     icon: ['M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z', 'M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6', 'M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'],
   },
+  { key: 'efectivo', href: `${BASE}/efectivo`, label: 'Efectivo', icon: ['M3 7h18v10H3z', 'M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z', 'M6.5 12h.01M17.5 12h.01'] },
   { key: 'membresias', href: `${BASE}/membresias`, label: 'Membresías', icon: ['M17 2l4 4-4 4', 'M3 11V9a3 3 0 0 1 3-3h15', 'M7 22l-4-4 4-4', 'M21 13v2a3 3 0 0 1-3 3H3'] },
   { key: 'presupuesto', href: `${BASE}/presupuesto`, label: 'Presupuesto', icon: ['M12 3v9h9a9 9 0 1 1-9-9z', 'M15 3.5A9 9 0 0 1 20.5 9H15z'] },
 ]

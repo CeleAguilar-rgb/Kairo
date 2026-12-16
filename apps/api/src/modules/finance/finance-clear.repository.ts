@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { DB } from '../../common/db/db.module.js'
 import { type ClearFinancePart, FINANCE_CURRENCY, periodRange, type TRANSACTION_KINDS } from '@kairo/shared'
@@ -45,7 +45,7 @@ export class FinanceClearRepository {
             total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
           })
           .from(transactions)
-          .where(and(live, eq(transactions.onCredit, false), lte(transactions.occurredOn, through)))
+          .where(and(live, ne(transactions.kind, 'transfer'), eq(transactions.onCredit, false), lte(transactions.occurredOn, through)))
         const left = Number(sum?.total ?? 0)
         if (left === 0) return false
 

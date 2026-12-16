@@ -197,7 +197,7 @@ function CardTile({ card, debt, onDebt, selected, dimmed, onPick, onDelete }: Ca
           {debt ? (
             <>
               <span>Debes {formatMoney(debt.owedCents)}</span>
-              <span>{debt.monthlyPaymentCents ? `${formatMoney(debt.monthlyPaymentCents)} al mes` : 'Sin pago fijo'}</span>
+              <span>{(debt.paymentCents ?? debt.monthlyPaymentCents) ? `${formatMoney(debt.paymentCents ?? debt.monthlyPaymentCents ?? 0)} al mes` : 'Sin pago fijo'}</span>
             </>
           ) : (
             <span>Llevar su deuda</span>

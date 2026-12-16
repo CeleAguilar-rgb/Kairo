@@ -5,6 +5,7 @@ import {
   CARD_KINDS,
   CATEGORY_COLORS,
   DEBT_KINDS,
+  INSTALLMENT_OPTIONS,
   MAX_AMOUNT_CENTS,
   MEMBERSHIP_CADENCES,
   MEMBERSHIP_CHARGE_STATUSES,
@@ -53,9 +54,21 @@ export const transactionSchema = z
     savingId: id.nullable(),
     debtId: id.nullable(),
     repeatMonthly: z.boolean(),
+    // Solo gastos con tarjeta de crédito: con qué cuenta se pagó al momento ("Ya la pagué"; ahí no sube la deuda)…
+    paidWithCardId: id.nullable().default(null),
+    // …o a cuántos meses sin intereses quedó. Las dos cosas a la vez no.
+    installments: z.literal(INSTALLMENT_OPTIONS).nullable().default(null),
+    // Solo 'transfer' (sacar del cajero, depositar efectivo): a qué cuenta llega. `cardId` es de dónde sale.
+    toCardId: id.nullable().default(null),
   })
   .superRefine((transaction, context) => {
     const { kind } = transaction
+    if (kind === 'transfer' && (transaction.cardId === null || transaction.toCardId === null || transaction.cardId === transaction.toCardId)) {
+      context.addIssue({ code: 'custom', path: ['toCardId'], message: 'Elige de qué cuenta sale y a cuál llega.' })
+    }
+    if (transaction.paidWithCardId !== null && transaction.installments !== null) {
+      context.addIssue({ code: 'custom', path: ['installments'], message: 'Si ya la pagaste, no puede ir a meses.' })
+    }
     if ((kind === 'expense' || kind === 'income') && transaction.categoryId === null) {
       context.addIssue({ code: 'custom', path: ['categoryId'], message: 'Elige una categoría.' })
     }
@@ -68,6 +81,13 @@ export const transactionSchema = z
   })
 
 export type TransactionInput = z.infer<typeof transactionSchema>
+
+// "Cuánto traes en efectivo": la primera vez y cada vez que se corrige.
+export const cashBalanceSchema = z.object({
+  balanceCents: z.number('Escribe cuánto traes, por ejemplo 500.').int('Escribe cuánto traes, por ejemplo 500.').min(0, 'No puede ser menos de cero.').max(MAX_AMOUNT_CENTS, 'Ese monto es demasiado grande.'),
+})
+
+export type CashBalanceInput = z.infer<typeof cashBalanceSchema>
 
 // La captura rápida de un gasto ("+" → Gasto: "Tacos 250", Atajos.dc.html): solo concepto, monto y día. El resto
 // (categoría "Otros", sin tarjeta) lo pone el Next.js. Va aparte porque zod no deja hacer `.pick()` de un esquema

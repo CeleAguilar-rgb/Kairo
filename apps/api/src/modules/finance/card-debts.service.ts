@@ -6,6 +6,21 @@ import { DebtsRepository } from './debts.repository.js'
 import { addDays, todayIn } from './finance-utils.js'
 import { TransactionsRepository } from './transactions.repository.js'
 
+type InstallmentPurchase = { amountCents: number; occurredOn: string; installments: number | null }
+
+// Lo que le toca a una compra a meses en el pago de `dueOn`. El primero es la primera fecha límite después de
+// comprar; el último se lleva los centavos que no dividen exacto.
+function installmentDue(purchase: InstallmentPurchase, dueOn: string, dueDay: number): number {
+  const n = purchase.installments!
+  const months = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7))
+  const [year, month] = [Number(purchase.occurredOn.slice(0, 4)), Number(purchase.occurredOn.slice(5, 7))]
+  const dueThatMonth = Math.min(dueDay, new Date(Date.UTC(year, month, 0)).getUTCDate())
+  const k = months(dueOn) - months(purchase.occurredOn) + (Number(purchase.occurredOn.slice(8)) < dueThatMonth ? 1 : 0)
+  if (k < 1 || k > n) return 0
+  const share = Math.floor(purchase.amountCents / n)
+  return k < n ? share : purchase.amountCents - share * (n - 1)
+}
+
 type DebtRow = Awaited<ReturnType<DebtsRepository['findLive']>>[number]
 
 // Las deudas de tarjetas de crédito: una deuda ligada a la tarjeta. Las compras la suben y los pagos ("Pago
@@ -52,11 +67,12 @@ export class CardDebtsService {
   // Lo que se debe en cada tarjeta y, si tiene pago por mes y fecha límite, cuándo toca el siguiente pago. Si ya
   // se pagó algo desde la fecha límite anterior, ese ciclo se da por cubierto y no sale.
   async summaries(userId: string) {
-    const [rows, credit, paid, cards] = await Promise.all([
+    const [rows, credit, paid, cards, purchases] = await Promise.all([
       this.debtsRepository.findLive(userId),
       this.transactionsRepository.creditTotals(userId),
       this.transactionsRepository.debtTotals(userId),
       this.cardsRepository.findLive(userId),
+      this.transactionsRepository.installmentPurchases(userId),
     ])
     const mine = rows.filter((row) => row.cardId)
     if (mine.length === 0) return []
@@ -67,14 +83,19 @@ export class CardDebtsService {
       const card = cards.find((item) => item.id === row.cardId)
       const totals = paid.get(row.id) ?? { paidCents: 0, lastPaymentOn: null }
       const owedCents = Math.max(0, row.totalCents + (credit.get(row.cardId!) ?? 0) - totals.paidCents)
+      const atMonths = purchases.filter((purchase) => purchase.cardId === row.cardId)
       let dueOn: string | null = null
-      if (card?.dueDay && row.monthlyPaymentCents && owedCents > 0) {
+      let paymentCents = row.monthlyPaymentCents ?? 0
+      if (card?.dueDay && (row.monthlyPaymentCents || atMonths.length > 0) && owedCents > 0) {
         const rule = { cadence: 'monthly' as const, chargeDay: card.dueDay, chargeMonth: null, chargeWeekday: null }
         const next = nextChargeOn(rule, today)
         const previous = nextChargeOn(rule, addDays(next, -31))
-        dueOn = totals.lastPaymentOn && totals.lastPaymentOn > previous ? nextChargeOn(rule, addDays(next, 1)) : next
+        const due = totals.lastPaymentOn && totals.lastPaymentOn > previous ? nextChargeOn(rule, addDays(next, 1)) : next
+        paymentCents += atMonths.reduce((sum, purchase) => sum + installmentDue(purchase, due, card.dueDay!), 0)
+        if (paymentCents > 0) dueOn = due
       }
-      return { cardId: row.cardId!, debtId: row.id, name: row.name, owedCents, monthlyPaymentCents: row.monthlyPaymentCents, dueOn }
+      // `monthlyPaymentCents` es lo que la persona escribió; `paymentCents`, lo que toca pagar ya con sus meses.
+      return { cardId: row.cardId!, debtId: row.id, name: row.name, owedCents, monthlyPaymentCents: row.monthlyPaymentCents, paymentCents: Math.min(paymentCents, owedCents), dueOn }
     })
   }
 }
