@@ -215,6 +215,9 @@ export const membershipCharges = app
       currency: text('currency').notNull().default('MXN'),
       status: membershipChargeStatusEnum('status').notNull().default('pending'),
       transactionId: uuid('transaction_id').references(() => transactions.id, { onDelete: 'set null' }),
+      // Cuando "Limpiar quincena" se llevó el gasto de un cobro pagado: la misma hora que su `deleted_at`. Mientras
+      // coincidan, el cobro sigue pagado aunque el gasto esté en la papelera.
+      keptPaidAt: timestamp('kept_paid_at', { withTimezone: true }),
     },
     (table) => [
       uniqueIndex('membership_charges_membership_day_uq').on(table.membershipId, table.dueOn),

@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { DB } from '../../common/db/db.module.js'
 import { type ClearFinancePart, FINANCE_CURRENCY, periodRange, type TRANSACTION_KINDS } from '@kairo/shared'
-import { transactions } from '../../db/schema/finance.js'
+import { membershipCharges, transactions } from '../../db/schema/finance.js'
 import { addDays } from './finance-utils.js'
 
 export type FinanceCleared = { transactions: number; adjusted?: boolean }
@@ -32,11 +32,19 @@ export class FinanceClearRepository {
     const range = periodRange(period)
     const live = and(eq(transactions.userId, userId), isNull(transactions.deletedAt))
     return this.db.transaction(async (tx) => {
+      const deletedAt = new Date()
       const rows = await tx
         .update(transactions)
-        .set({ deletedAt: new Date() })
+        .set({ deletedAt })
         .where(and(live, gte(transactions.occurredOn, range.from), lte(transactions.occurredOn, range.to), parts ? inArray(transactions.kind, parts.flatMap((part) => KINDS_OF[part])) : undefined))
         .returning({ id: transactions.id })
+      // Los cobros de membresía pagados con alguno de esos gastos se quedan pagados (membership-charges.repository.ts).
+      if (rows.length > 0) {
+        await tx
+          .update(membershipCharges)
+          .set({ keptPaidAt: deletedAt })
+          .where(and(eq(membershipCharges.userId, userId), eq(membershipCharges.status, 'paid'), inArray(membershipCharges.transactionId, rows.map((row) => row.id))))
+      }
       if (!parts?.includes('left')) return { transactions: rows.length }
 
       const zeroThrough = async (through: string, occurredOn: string) => {

@@ -460,6 +460,36 @@ describe('Finanzas (e2e)', () => {
     })
   })
 
+  describe('limpiar la quincena con membresías pagadas', () => {
+    it('el cobro se queda pagado; borrar ese gasto suelto sí lo regresa a pendiente', async () => {
+      const membership = await post(userA, '/v1/finance/memberships', newMembership({ name: 'Se queda pagada' })).expect(201)
+      // En una quincena ya pasada: limpiarla no se lleva lo que usan las otras pruebas.
+      const dueOn = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10)
+      const [row] = await db
+        .insert(membershipCharges)
+        .values({ userId: userA.id, membershipId: membership.body.id, dueOn, amountCents: 19_900 })
+        .returning()
+      const status = async () => {
+        const res = await get(userA, '/v1/finance/memberships').expect(200)
+        return (res.body.charges as { id: string; status: string }[]).find((item) => item.id === row!.id)?.status
+      }
+      const expenses = async () => (await records(userA)).transactions.filter((item) => (item as { membershipId?: string }).membershipId === membership.body.id)
+
+      await patch(userA, `/v1/finance/membership-charges/${row!.id}`, { status: 'paid' }).expect(200)
+      const [expense] = (await expenses()) as { id: string }[]
+
+      const period = `${dueOn.slice(0, 7)}-${Number(dueOn.slice(8)) <= 15 ? 1 : 2}`
+      await post(userA, '/v1/finance/clear', { confirm: true, period, parts: ['expense'] }).expect(200)
+      expect(await expenses()).toHaveLength(0)
+      expect(await status()).toBe('paid')
+
+      await post(userA, `/v1/trash/transaction/${expense!.id}/restore`, {}).expect(204)
+      expect(await status()).toBe('paid')
+      await del(userA, `/v1/finance/transactions/${expense!.id}`).expect(200)
+      expect(await status()).toBe('pending')
+    })
+  })
+
   describe('tarjetas', () => {
     it('crea una tarjeta de débito y una de crédito, y el efectivo sin números', async () => {
       const debit = await post(userA, '/v1/finance/cards', newCard()).expect(201)

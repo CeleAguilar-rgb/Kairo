@@ -1,0 +1,1 @@
+ALTER TABLE "app"."membership_charges" ADD COLUMN "kept_paid_at" timestamp with time zone;

@@ -20,3 +20,10 @@ El cobro de una membresía se crea hasta el día que toca, así que si se pagaba
 ## Pendiente
 
 - Commit, push y despliegue de API y web.
+
+## Después: limpiar la quincena ya no regresa las pagadas a pendiente
+
+- Limpiar manda el gasto a la papelera, y un cobro pagado sin gasto vuelve a Pendiente. Ahora la limpieza guarda en el cobro `kept_paid_at` (la misma hora que el `deleted_at` del gasto) y mientras coincidan sigue Pagada. Solo las que ya estaban en Pagada.
+- Borrar ese gasto suelto sí lo regresa a Pendiente. Los cobros que se regresaron antes de este cambio no se tocan.
+- Migración `0022_membership_kept_paid` (aplicada). e2e de Finanzas: 65/65.
+- Sin commit ni despliegue.

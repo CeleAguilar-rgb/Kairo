@@ -7,8 +7,16 @@ import { membershipCharges, memberships, transactions } from '../../db/schema/fi
 
 type NewCharge = { membershipId: string; dueOn: string; amountCents: number; currency: string }
 
-// Lo que se devuelve de un cobro. Un 'paid' cuyo gasto ya no está (se borró o se limpió la quincena) vuelve a ser
-// 'pending': así la pantalla nunca dice "pagada" sin que haya un gasto. Si el gasto se recupera, vuelve a 'paid'.
+// Lo que se devuelve de un cobro. Un 'paid' cuyo gasto se borró vuelve a ser 'pending'; si el gasto se recupera,
+// vuelve a 'paid'. La excepción es "Limpiar quincena" (`keptPaidAt`): se lleva los números, pero la membresía sí se
+// pagó. Si después de recuperarlo se borra suelto, su `deleted_at` ya es otro y sí vuelve a 'pending'.
+const expenseGone = (row: { charge: typeof membershipCharges.$inferSelect; expenseId: string | null; expenseDeletedAt: Date | null }) => {
+  const kept = row.charge.keptPaidAt
+  if (row.expenseId === null) return kept === null
+  if (row.expenseDeletedAt === null) return false
+  return kept?.getTime() !== row.expenseDeletedAt.getTime()
+}
+
 const toCharge = (row: { charge: typeof membershipCharges.$inferSelect; name: string; cardId: string | null; expenseId: string | null; expenseDeletedAt: Date | null }) => ({
   id: row.charge.id,
   membershipId: row.charge.membershipId,
@@ -17,7 +25,7 @@ const toCharge = (row: { charge: typeof membershipCharges.$inferSelect; name: st
   dueOn: row.charge.dueOn,
   amountCents: row.charge.amountCents,
   currency: row.charge.currency,
-  status: row.charge.status === 'paid' && (row.expenseId === null || row.expenseDeletedAt !== null) ? ('pending' as const) : row.charge.status,
+  status: row.charge.status === 'paid' && expenseGone(row) ? ('pending' as const) : row.charge.status,
 })
 
 @Injectable()
@@ -87,7 +95,7 @@ export class MembershipChargesRepository {
   async setStatus(userId: string, id: string, status: MembershipChargeStatus, transactionId: string | null) {
     await this.db
       .update(membershipCharges)
-      .set({ status, transactionId, updatedAt: new Date() })
+      .set({ status, transactionId, keptPaidAt: null, updatedAt: new Date() })
       .where(and(eq(membershipCharges.id, id), eq(membershipCharges.userId, userId)))
   }
 }
