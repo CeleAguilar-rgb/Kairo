@@ -225,6 +225,23 @@ describe('Finanzas (e2e)', () => {
       expect(zeroed.body).toEqual({ transactions: 0, adjusted: true })
       expect((await records(userB, '1998-04-01')).openingBalanceCents).toBe(0)
     })
+
+    it('limpiar con "left" cancela lo que se traía con fecha de antes de la quincena, así "Traes" queda en cero', async () => {
+      const salary = await category(userB, 'salary')
+      await post(userB, '/v1/finance/transactions', newTransaction({ kind: 'income', categoryId: salary.id, amountCents: 330_900, occurredOn: '1997-11-20' })).expect(201)
+      await post(userB, '/v1/finance/transactions', newTransaction({ kind: 'income', categoryId: salary.id, amountCents: 90_000, occurredOn: '1997-12-05' })).expect(201)
+      // Un ajuste del botón viejo, dentro de la quincena: se reemplaza, no se acumula.
+      await post(userB, '/v1/finance/transactions', newTransaction({ kind: 'adjustment_out', amountCents: 420_900, occurredOn: '1997-12-15' })).expect(201)
+
+      const zeroed = await post(userB, '/v1/finance/clear', { confirm: true, period: '1997-12-1', parts: ['left'] }).expect(200)
+      expect(zeroed.body).toEqual({ transactions: 1, adjusted: true })
+      // Ni antes de la quincena ni al terminarla queda nada.
+      expect((await records(userB, '1997-12-01')).openingBalanceCents).toBe(0)
+      expect((await records(userB, '1997-12-16')).openingBalanceCents).toBe(0)
+
+      const rows = (await records(userB, '1997-11-01')).transactions.filter((item) => item.occurredOn < '1998-01-01')
+      expect(rows.map((item) => `${item.occurredOn} ${item.amountCents}`).sort()).toEqual(['1997-11-20 330900', '1997-11-30 330900', '1997-12-05 90000', '1997-12-15 90000'])
+    })
   })
 
   describe('cobros que faltaban', () => {

@@ -4,6 +4,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { DB } from '../../common/db/db.module.js'
 import { type ClearFinancePart, FINANCE_CURRENCY, periodRange, type TRANSACTION_KINDS } from '@kairo/shared'
 import { transactions } from '../../db/schema/finance.js'
+import { addDays } from './finance-utils.js'
 
 export type FinanceCleared = { transactions: number; adjusted?: boolean }
 
@@ -24,8 +25,9 @@ export class FinanceClearRepository {
   // Ahorros, deudas, membresías, tarjetas y categorías no se tocan: solo los números. Un movimiento de ahorro o de
   // pago de deuda sí se va (también es un movimiento), pero la meta o la deuda se queda. Cada uno se recupera solo
   // desde la Papelera.
-  // Con 'left', además deja "Te queda" en cero al final de la quincena: lo que sobre o falte (incluido lo que se
-  // traía de antes) se anota como un ajuste con fecha de hoy, sin salirse de la quincena.
+  // Con 'left', además deja en cero "Traes" y "Te queda", con hasta dos ajustes: lo que se traía de antes se cancela
+  // con fecha del día anterior a la quincena ("Traes" solo cuenta lo anterior a su primer día), y lo que sobre o
+  // falte de la quincena misma, con fecha de hoy sin salirse de ella.
   async clearPeriod(userId: string, period: string, today: string, parts?: ClearFinancePart[]): Promise<FinanceCleared> {
     const range = periodRange(period)
     const live = and(eq(transactions.userId, userId), isNull(transactions.deletedAt))
@@ -37,24 +39,33 @@ export class FinanceClearRepository {
         .returning({ id: transactions.id })
       if (!parts?.includes('left')) return { transactions: rows.length }
 
-      const [sum] = await tx
-        .select({
-          total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
-        })
-        .from(transactions)
-        .where(and(live, eq(transactions.onCredit, false), lte(transactions.occurredOn, range.to)))
-      const left = Number(sum?.total ?? 0)
-      if (left === 0) return { transactions: rows.length, adjusted: false }
+      const zeroThrough = async (through: string, occurredOn: string) => {
+        const [sum] = await tx
+          .select({
+            total: sql<string>`coalesce(sum(case when ${transactions.kind} in ('income', 'saving_withdrawal', 'adjustment_in') then ${transactions.amountCents} else -${transactions.amountCents} end), 0)`,
+          })
+          .from(transactions)
+          .where(and(live, eq(transactions.onCredit, false), lte(transactions.occurredOn, through)))
+        const left = Number(sum?.total ?? 0)
+        if (left === 0) return false
 
-      await tx.insert(transactions).values({
-        userId,
-        kind: left > 0 ? 'adjustment_out' : 'adjustment_in',
-        amountCents: Math.abs(left),
-        currency: FINANCE_CURRENCY,
-        concept: 'Ajuste',
-        note: 'Te queda en cero al limpiar',
-        occurredOn: today < range.from ? range.from : today > range.to ? range.to : today,
-      })
+        await tx.insert(transactions).values({
+          userId,
+          kind: left > 0 ? 'adjustment_out' : 'adjustment_in',
+          amountCents: Math.abs(left),
+          currency: FINANCE_CURRENCY,
+          concept: 'Ajuste',
+          note: 'Te queda en cero al limpiar',
+          occurredOn,
+        })
+        return true
+      }
+
+      // El orden importa: la segunda suma ya incluye el ajuste de la primera.
+      const dayBefore = addDays(range.from, -1)
+      const carried = await zeroThrough(dayBefore, dayBefore)
+      const own = await zeroThrough(range.to, today < range.from ? range.from : today > range.to ? range.to : today)
+      if (!carried && !own) return { transactions: rows.length, adjusted: false }
       return { transactions: rows.length, adjusted: true }
     })
   }
