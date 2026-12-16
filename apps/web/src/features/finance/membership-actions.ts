@@ -1,6 +1,6 @@
 'use server'
 
-import { cardCreditSchema, cardSchema, financeIdSchema, membershipChargeSchema, membershipSchema } from '@kairo/shared'
+import { cardCreditSchema, cardSchema, financeIdSchema, membershipChargeSchema, membershipPaySchema, membershipSchema } from '@kairo/shared'
 import { revalidatePath } from 'next/cache'
 
 import { api } from '@/lib/api-client'
@@ -51,6 +51,21 @@ export async function setChargeStatusAction(chargeId: string, raw: unknown): Pro
     return { ok: true, id: chargeId }
   } catch (error) {
     return apiFailure(error, 'No pudimos cambiar el estado. Intenta de nuevo.')
+  }
+}
+
+// "Ya la pagué": paga el próximo cobro antes de su día. Devuelve el id del cobro, para poder deshacerlo.
+export async function payMembershipAction(membershipId: string, dueOn: string): Promise<FinanceActionResult> {
+  if (!financeIdSchema.safeParse(membershipId).success) return failure('No encontramos esa membresía.')
+  const parsed = membershipPaySchema.safeParse({ dueOn })
+  if (!parsed.success) return failure('No encontramos ese cobro.')
+
+  try {
+    const result = await api.post<{ id: string }>(`/finance/memberships/${membershipId}/pay`, parsed.data)
+    refresh()
+    return { ok: true, id: result.id }
+  } catch (error) {
+    return apiFailure(error, 'No pudimos anotar el pago. Intenta de nuevo.')
   }
 }
 

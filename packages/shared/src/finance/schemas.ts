@@ -252,6 +252,12 @@ export type ClearFinanceInput = z.infer<typeof clearFinanceSchema>
 
 export const membershipChargeSchema = z.object({ status: z.enum(MEMBERSHIP_CHARGE_STATUSES) })
 
+// "Ya la pagué": el día del cobro que se paga por adelantado. Va en la petición para que dos toques seguidos no
+// paguen dos cobros.
+export const membershipPaySchema = z.object({ dueOn: day })
+
+export type MembershipPayInput = z.infer<typeof membershipPaySchema>
+
 export type MembershipChargeInput = z.infer<typeof membershipChargeSchema>
 
 // Lo que se debe hoy en una tarjeta de crédito y cuánto se paga al mes (null = sin pago fijo).

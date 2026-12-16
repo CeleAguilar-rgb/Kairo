@@ -48,7 +48,7 @@ export class FinanceJobs {
       const today = await todayOf(membership.userId)
       if (!today) continue
       if (chargesOn(membership, today) && (await this.chargeMembership(membership, today))) charged++
-      if (membership.notify && chargesOn(membership, addDays(today, 1)) && (await this.notifyTomorrowCharge(membership, addDays(today, 1)))) upcoming++
+      if (membership.notify && chargesOn(membership, addDays(today, 1)) && !(await this.isSettled(membership, addDays(today, 1))) && (await this.notifyTomorrowCharge(membership, addDays(today, 1)))) upcoming++
     }
 
     let budget = 0
@@ -70,6 +70,11 @@ export class FinanceJobs {
       amountCents: membership.amountCents,
       currency: membership.currency,
     })
+  }
+
+  // Si ya se pagó por adelantado, no se avisa que se va a cobrar.
+  private async isSettled(membership: Membership, day: string): Promise<boolean> {
+    return ((await this.chargesRepository.settledFrom(membership.userId, day)).get(membership.id) ?? []).includes(day)
   }
 
   private notifyTomorrowCharge(membership: Membership, tomorrow: string) {

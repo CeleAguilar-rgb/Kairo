@@ -12,6 +12,9 @@ import { SavingsRepository } from './savings.repository.js'
 import { SettingsRepository } from './settings.repository.js'
 import { TransactionsRepository } from './transactions.repository.js'
 
+// Desde ayer en UTC: así "hoy" entra en cualquier zona horaria.
+const settledSince = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
 // Las lecturas de Finanzas devuelven hechos crudos (decisión #38): las filas tal cual, más lo ahorrado y lo
 // pagado, que sí salen de un SUM sobre TODOS los movimientos (no solo los de la ventana). Los totales del mes,
 // el presupuesto, la gráfica de 6 meses y los textos ("Aparta $760 al mes…") los arma el Next.js de en medio
@@ -50,6 +53,7 @@ export class RecordsService {
       this.settingsRepository.find(userId),
     ])
 
+    const settled = await this.chargesRepository.settledFrom(userId, settledSince())
     const cashCards = cards.filter((card) => card.kind === 'cash')
     const [creditTotals, cardDebts, cashMoved] = await Promise.all([
       this.transactionsRepository.creditTotals(userId),
@@ -86,7 +90,7 @@ export class RecordsService {
         const totalCents = Math.max(0, row.totalCents + (creditTotals.get(row.cardId) ?? 0))
         return toDebt({ ...row, totalCents, nextPaymentOn: card?.dueOn ?? null }, paid)
       }),
-      memberships: memberships.map(toMembership),
+      memberships: memberships.map((row) => toMembership(row, settled.get(row.id))),
       budgetAlerts: { at80: settings?.budgetAlertAt80 ?? true, overLimit: settings?.budgetAlertOver ?? true },
     }
   }
@@ -96,11 +100,12 @@ export class RecordsService {
   async getMemberships(userId: string) {
     await this.chargesService.ensureDue(userId)
     const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-    const [cards, memberships, charges] = await Promise.all([
+    const [cards, memberships, charges, settled] = await Promise.all([
       this.cardsRepository.findLive(userId),
       this.membershipsRepository.findLive(userId),
       this.chargesRepository.findRecent(userId, since),
+      this.chargesRepository.settledFrom(userId, settledSince()),
     ])
-    return { cards: cards.map(toCard), memberships: memberships.map(toMembership), charges, cardDebts: await this.cardDebtsService.summaries(userId) }
+    return { cards: cards.map(toCard), memberships: memberships.map((row) => toMembership(row, settled.get(row.id))), charges, cardDebts: await this.cardDebtsService.summaries(userId) }
   }
 }

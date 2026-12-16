@@ -61,6 +61,29 @@ export class MembershipChargesRepository {
     return rows.length > 0
   }
 
+  // El cobro de ese día, creándolo (o recuperándolo) si hace falta: para pagarlo antes de que toque.
+  async ensure(userId: string, charge: NewCharge): Promise<string> {
+    const [row] = await this.db
+      .insert(membershipCharges)
+      .values({ userId, ...charge })
+      .onConflictDoUpdate({ target: [membershipCharges.membershipId, membershipCharges.dueOn], set: { deletedAt: null }, setWhere: eq(membershipCharges.userId, userId) })
+      .returning({ id: membershipCharges.id })
+    if (!row) throw new Error('No se pudo crear el cobro.')
+    return row.id
+  }
+
+  // Los días de cobro que ya quedaron resueltos (pagados o cancelados) desde `since`, por membresía: el próximo
+  // cobro se los salta.
+  async settledFrom(userId: string, since: string): Promise<Map<string, string[]>> {
+    const rows = await this.select().where(and(eq(membershipCharges.userId, userId), isNull(membershipCharges.deletedAt), isNull(memberships.deletedAt), gte(membershipCharges.dueOn, since)))
+    const settled = new Map<string, string[]>()
+    for (const charge of rows.map(toCharge)) {
+      if (charge.status !== 'paid' && charge.status !== 'cancelled') continue
+      settled.set(charge.membershipId, [...(settled.get(charge.membershipId) ?? []), charge.dueOn])
+    }
+    return settled
+  }
+
   async setStatus(userId: string, id: string, status: MembershipChargeStatus, transactionId: string | null) {
     await this.db
       .update(membershipCharges)

@@ -1,9 +1,10 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { type CardInput, FALLBACK_CATEGORY_KEY, FINANCE_CURRENCY, type MembershipChargeStatus, type MembershipInput } from '@kairo/shared'
+import { type CardInput, chargesOn, FALLBACK_CATEGORY_KEY, FINANCE_CURRENCY, type MembershipChargeStatus, type MembershipInput, nextChargeOn } from '@kairo/shared'
 import { CardsRepository } from './cards.repository.js'
 import { CategoriesRepository } from './categories.repository.js'
 import { toCard, toMembership } from './finance-mappers.js'
 import { encodeFinanceUndo } from './finance-undo.js'
+import { addDays } from './finance-utils.js'
 import { MembershipChargesRepository } from './membership-charges.repository.js'
 import { MembershipChargesService } from './membership-charges.service.js'
 import { MembershipsRepository } from './memberships.repository.js'
@@ -24,7 +25,8 @@ export class MembershipsService {
 
   // Marca cómo quedó un cobro. Solo 'paid' deja un gasto (con la fecha del cobro); cualquier otro estado manda a
   // la papelera el gasto que hubiera.
-  async setChargeStatus(userId: string, chargeId: string, status: MembershipChargeStatus) {
+  // `paidOn` es el día con el que se anota el gasto cuando no es el del cobro (pago por adelantado).
+  async setChargeStatus(userId: string, chargeId: string, status: MembershipChargeStatus, paidOn: string | null = null) {
     const found = await this.chargesRepository.findOne(userId, chargeId)
     if (!found) throw new NotFoundException({ code: 'CHARGE_NOT_FOUND', message: 'No encontramos ese cobro.' })
     const { charge, name, cardId, expenseId, expenseDeletedAt } = found
@@ -43,7 +45,7 @@ export class MembershipsService {
           currency: charge.currency,
           concept: name,
           note: '',
-          occurredOn: charge.dueOn,
+          occurredOn: paidOn ?? charge.dueOn,
           categoryId: category?.id ?? null,
           cardId,
           savingId: null,
@@ -58,6 +60,24 @@ export class MembershipsService {
 
     await this.chargesRepository.setStatus(userId, chargeId, status, transactionId)
     return { id: chargeId, status }
+  }
+
+  // "Ya la pagué": paga el próximo cobro antes de que llegue su día. El gasto queda con fecha de hoy, que es cuando
+  // salió el dinero, y el cobro ya no nace pendiente ese día. Repetirlo con el mismo día no hace nada.
+  async payAhead(userId: string, id: string, dueOn: string) {
+    const membership = await this.repository.findOne(userId, id)
+    if (!membership) throw this.membershipNotFound()
+    if (membership.status !== 'active') throw new BadRequestException({ code: 'MEMBERSHIP_PAUSED', message: 'Esa membresía está en pausa.' })
+
+    await this.chargesService.ensureDue(userId)
+    const today = await this.chargesService.todayOf(userId)
+    const settled = (await this.chargesRepository.settledFrom(userId, today)).get(id) ?? []
+    let next = nextChargeOn(membership, today)
+    while (settled.includes(next) && next !== dueOn) next = nextChargeOn(membership, addDays(next, 1))
+    if (next !== dueOn || !chargesOn(membership, dueOn)) throw new BadRequestException({ code: 'CHARGE_NOT_NEXT', message: 'Ese no es el próximo cobro. Recarga la página.' })
+
+    const chargeId = await this.chargesRepository.ensure(userId, { membershipId: id, dueOn, amountCents: membership.amountCents, currency: membership.currency })
+    return this.setChargeStatus(userId, chargeId, 'paid', today)
   }
 
   // Crea una membresía (membershipId null) o edita una existente (incluida pausarla o retomarla). El próximo

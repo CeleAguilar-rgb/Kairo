@@ -429,6 +429,37 @@ describe('Finanzas (e2e)', () => {
     })
   })
 
+  describe('pagar una membresía antes de su día', () => {
+    it('anota el gasto hoy, el próximo cobro se lo salta, no se repite y se puede deshacer. Solo las propias', async () => {
+      const dueOn = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10)
+      const created = await post(userA, '/v1/finance/memberships', newMembership({ name: 'Adelantada', chargeDay: Number(dueOn.slice(8)) })).expect(201)
+      const id = created.body.id as string
+      const url = `/v1/finance/memberships/${id}/pay`
+      const settledOn = async () => {
+        const res = await get(userA, '/v1/finance/memberships').expect(200)
+        return (res.body.memberships as { id: string; settledOn: string[] }[]).find((item) => item.id === id)?.settledOn
+      }
+      const expenses = async () => (await records(userA)).transactions.filter((item) => (item as { membershipId?: string }).membershipId === id) as { occurredOn: string }[]
+
+      expect(await settledOn()).toEqual([])
+      await post(userB, url, { dueOn }).expect(404)
+      await post(userA, url, { dueOn: '2000-01-01' }).expect(400)
+
+      const paid = await post(userA, url, { dueOn }).expect(201)
+      expect(paid.body.status).toBe('paid')
+      expect(await settledOn()).toEqual([dueOn])
+      expect(await expenses()).toHaveLength(1)
+      expect((await expenses())[0]!.occurredOn < dueOn).toBe(true)
+
+      await post(userA, url, { dueOn }).expect(201)
+      expect(await expenses()).toHaveLength(1)
+
+      await patch(userA, `/v1/finance/membership-charges/${paid.body.id}`, { status: 'pending' }).expect(200)
+      expect(await settledOn()).toEqual([])
+      expect(await expenses()).toHaveLength(0)
+    })
+  })
+
   describe('tarjetas', () => {
     it('crea una tarjeta de débito y una de crédito, y el efectivo sin números', async () => {
       const debit = await post(userA, '/v1/finance/cards', newCard()).expect(201)
@@ -868,7 +899,7 @@ describe('Finanzas (e2e)', () => {
       expect(keys(full.savings[0]!)).toEqual(['dueOn', 'id', 'name', 'savedCents', 'targetCents'])
       expect(keys(full.debts[0]!)).toEqual(['annualInterestPct', 'cardId', 'id', 'kind', 'lastPaymentOn', 'monthlyPaymentCents', 'name', 'nextPaymentOn', 'paidCents', 'totalCents'])
       expect(keys(full.memberships[0]!)).toEqual([
-        'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'status',
+        'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'settledOn', 'status',
       ])
       expect(keys(full.budgetAlerts)).toEqual(['at80', 'overLimit'])
     })
@@ -888,7 +919,7 @@ describe('Finanzas (e2e)', () => {
       const res = await get(userA, '/v1/finance/memberships').expect(200)
       expect(keys(res.body)).toEqual(['cardDebts', 'cards', 'charges', 'memberships'])
       expect(keys(res.body.memberships[0])).toEqual([
-        'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'status',
+        'amountCents', 'cadence', 'cardId', 'chargeDay', 'chargeMonth', 'chargeWeekday', 'currency', 'id', 'name', 'notify', 'settledOn', 'status',
       ])
     })
   })

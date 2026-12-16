@@ -500,7 +500,10 @@ export function monthlyEquivalentCents(rule: Pick<MembershipRecord, 'amountCents
 }
 
 export function toMembership(record: MembershipRecord, cards: PaymentCard[], today: IsoDate): Membership {
-  const next = nextChargeOn(record, today)
+  // El próximo cobro se salta los que ya se pagaron por adelantado.
+  const settledOn = record.settledOn ?? []
+  let next = nextChargeOn(record, today)
+  while (settledOn.includes(next)) next = nextChargeOn(record, addDays(next, 1))
   return {
     id: record.id,
     name: record.name,
@@ -511,6 +514,7 @@ export function toMembership(record: MembershipRecord, cards: PaymentCard[], tod
     chargeMonth: record.chargeMonth,
     chargeWeekday: record.chargeWeekday,
     nextChargeOn: next,
+    settled: settledOn.some((day) => day >= today),
     card: cards.find((card) => card.id === record.cardId) ?? null,
     notify: record.notify,
     status: record.status,

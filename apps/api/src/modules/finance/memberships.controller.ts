@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Inject, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common'
-import { type CardCreditInput, cardCreditSchema, type CashBalanceInput, cashBalanceSchema, type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, membershipSchema } from '@kairo/shared'
+import { type CardCreditInput, cardCreditSchema, type CashBalanceInput, cashBalanceSchema, type CardInput, cardSchema, type MembershipChargeInput, membershipChargeSchema, type MembershipInput, type MembershipPayInput, membershipPaySchema, membershipSchema } from '@kairo/shared'
 import { CurrentUser } from '../../auth/current-user.decorator.js'
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js'
 import { CardDebtsService } from './card-debts.service.js'
@@ -33,6 +33,16 @@ export class MembershipsController {
     @Body(new ZodValidationPipe(membershipSchema)) body: MembershipInput,
   ) {
     return this.membershipsService.save(userId, id, body)
+  }
+
+  // "Ya la pagué", antes del día de cobro.
+  @Post('memberships/:id/pay')
+  pay(
+    @CurrentUser() userId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(membershipPaySchema)) body: MembershipPayInput,
+  ) {
+    return this.membershipsService.payAhead(userId, id, body.dueOn)
   }
 
   @Patch('membership-charges/:id')

@@ -16,7 +16,7 @@ import { fadeUp, staggerList } from '@/lib/motion'
 
 import { CADENCE_LABEL, FINANCE_ICON } from '../finance-meta'
 import { cardKindText, cardLabel } from '../finance-utils'
-import { deleteCardAction } from '../membership-actions'
+import { deleteCardAction, payMembershipAction, setChargeStatusAction } from '../membership-actions'
 import { undoFinanceAction } from '../transaction-actions'
 import type { CardDebt, CardView, Membership, MembershipsView as MembershipsData } from '../types'
 
@@ -212,7 +212,26 @@ function CardTile({ card, debt, onDebt, selected, dimmed, onPick, onDelete }: Ca
 }
 
 function MembershipRow({ membership, today, dimmed, onOpen }: { membership: Membership; today: IsoDate; dimmed: boolean; onOpen: () => void }) {
+  const toast = useToast()
+  const [pending, startTransition] = useTransition()
   const paused = membership.status === 'paused'
+
+  function pay() {
+    startTransition(async () => {
+      const result = await payMembershipAction(membership.id, membership.nextChargeOn)
+      if (!result.ok) {
+        toast.show({ message: result.message ?? 'No pudimos anotar el pago.', icon: 'info' })
+        return
+      }
+      const chargeId = result.id
+      toast.show({
+        message: `Anoté el gasto de ${membership.name}.`,
+        icon: 'check',
+        onUndo: chargeId ? () => void setChargeStatusAction(chargeId, 'pending') : undefined,
+      })
+    })
+  }
+
   const soon = !paused && diffDays(today, membership.nextChargeOn) <= SOON_DAYS
   return (
     <tr className={[styles.row, paused ? styles.paused : null, dimmed ? styles.rowDim : null].filter(Boolean).join(' ')}>
@@ -231,8 +250,15 @@ function MembershipRow({ membership, today, dimmed, onOpen }: { membership: Memb
         {paused ? (
           <span className={styles.hint}>—</span>
         ) : (
-          <span className={[styles.date, soon ? styles.dateSoon : null].filter(Boolean).join(' ')}>
-            {dayOfMonth(membership.nextChargeOn)} {formatMonthShort(membership.nextChargeOn)}
+          <span className={styles.next}>
+            <span className={[styles.date, soon ? styles.dateSoon : null].filter(Boolean).join(' ')}>
+              {dayOfMonth(membership.nextChargeOn)} {formatMonthShort(membership.nextChargeOn)}
+            </span>
+            {membership.settled ? null : (
+              <button type="button" className={styles.pay} onClick={pay} disabled={pending} aria-label={`Ya pagué ${membership.name}`}>
+                Ya la pagué
+              </button>
+            )}
           </span>
         )}
       </td>

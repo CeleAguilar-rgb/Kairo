@@ -126,6 +126,8 @@ export type MembershipRecord = {
   cardId: string | null
   notify: boolean
   status: MembershipStatus
+  // Días de cobro ya pagados o cancelados, de ayer en adelante. Opcional: la API desplegada puede no mandarlo aún.
+  settledOn?: IsoDate[]
 }
 
 // Una membresía como la leen Inicio, Agenda y Finanzas: con su tarjeta y su próximo cobro ya resueltos.
@@ -140,6 +142,8 @@ export type Membership = {
   chargeMonth: number | null
   chargeWeekday: number | null
   nextChargeOn: IsoDate
+  // Ya hay un cobro de hoy o de más adelante pagado (o cancelado): no se ofrece "Ya la pagué" otra vez.
+  settled: boolean
   card: PaymentCard | null
   notify: boolean
   status: MembershipStatus

@@ -65,7 +65,7 @@ export function toDebt(row: DebtRow, paid: { paidCents: number; lastPaymentOn: s
   }
 }
 
-export function toMembership(row: MembershipRow) {
+export function toMembership(row: MembershipRow, settledOn: string[] = []) {
   return {
     id: row.id,
     name: row.name,
@@ -78,5 +78,7 @@ export function toMembership(row: MembershipRow) {
     cardId: row.cardId,
     notify: row.notify,
     status: row.status,
+    // Días de cobro ya pagados o cancelados, de ayer en adelante: el próximo cobro se los salta.
+    settledOn,
   }
 }

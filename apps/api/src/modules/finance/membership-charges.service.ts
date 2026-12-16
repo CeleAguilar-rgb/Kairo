@@ -21,6 +21,11 @@ export class MembershipChargesService {
     @Inject(AccountService) private readonly accountService: AccountService,
   ) {}
 
+  async todayOf(userId: string, now = new Date()) {
+    const { profile } = await this.accountService.getMe(userId)
+    return todayIn(profile.timezone, now)
+  }
+
   async ensureDue(userId: string, now = new Date()) {
     const active = (await this.membershipsRepository.findLive(userId)).filter((membership) => membership.status === 'active')
     if (active.length === 0) return
